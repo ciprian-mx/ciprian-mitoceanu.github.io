@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nine websites, one remote: sites built by Ciprian-Minodor Mitoceanu</title>
+<meta name="description" content="Channel-surf through nine websites built by Ciprian-Minodor Mitoceanu and his agency: a dental clinic, a school, a conductor, an NGO, holiday homes and more.">
+<meta name="theme-color" content="#120d18">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Nine websites, one remote">
+<meta property="og:description" content="The TV wall at Ciprian's String Theatre: websites built by Ciprian-Minodor Mitoceanu. Grab the remote.">
+<meta property="og:image" content="og-websites.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/rye-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/vt323-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/theatre.css">
+<link rel="stylesheet" href="assets/css/tv.css">
+<script>document.documentElement.classList.add('js');</script>
+<script defer src="assets/js/sprites.js"></script>
+<script defer src="assets/js/core.js"></script>
+<script defer src="assets/js/scene.js"></script>
+<script defer src="assets/js/marionette.js"></script>
+<script defer src="assets/js/header.js"></script>
+<script defer src="assets/js/guide.js"></script>
+<script defer src="assets/js/gus.js"></script>
+<script defer src="assets/js/sites-data.js"></script>
+<script defer src="assets/js/tv.js"></script>
+</head>
+<body class="tvpage">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="marquee" id="marquee">
+  <a class="marquee__logo" href="index.html">
+    <span class="marquee__sign"><span class="marquee__name">Ciprian's</span> <span class="marquee__sub">String Theatre</span><span class="sr-only">, back to the stage</span></span>
+  </a>
+  <nav class="rigging" aria-label="Main">
+    <ul class="rigging__list">
+      <li><a class="sign" href="index.html#about" style="--len:9px"><span class="sign__board">About</span></a></li>
+      <li><a class="sign" href="index.html#journey" style="--len:13px"><span class="sign__board">Journey</span></a></li>
+      <li><a class="sign" href="index.html#projects" style="--len:8px"><span class="sign__board">Projects</span></a></li>
+      <li><a class="sign" href="index.html#arcade" style="--len:12px"><span class="sign__board">Games</span></a></li>
+      <li><a class="sign is-lit" href="websites.html" aria-current="page" style="--len:9px"><span class="sign__board">Websites</span></a></li>
+      <li><a class="sign" href="index.html#contact" style="--len:13px"><span class="sign__board">Contact</span></a></li>
+    </ul>
+  </nav>
+  <div class="marquee__tools">
+    <a class="tool tool--strings" href="index.html#top" aria-label="Back to the stage" title="Back to the main stage"><img src="assets/img/icons/control.png" alt="" width="24" height="24"><span>Back to the stage</span></a>
+    <button class="tool tool--icon" type="button" data-sound aria-pressed="false" title="Sound">
+      <img src="assets/img/icons/speaker.png" alt="" width="24" height="24"><span class="sr-only">Sound off</span>
+    </button>
+    <button class="tool marquee__more" type="button" data-menu aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <button class="tool tool--icon" type="button" data-menu aria-expanded="false" aria-controls="extras-menu" title="More">
+      <span aria-hidden="true" style="font-size:1.4rem;line-height:1">&#8943;</span><span class="sr-only">More options</span>
+    </button>
+    <span class="showtime" title="Time in Bucharest"><small>Bucharest</small><span data-clock>--:--</span></span>
+  </div>
+  <div class="drop" id="nav-menu">
+    <a href="index.html#top">The stage</a><a href="index.html#about">About</a><a href="index.html#journey">Journey</a><a href="index.html#projects">Projects</a><a href="index.html#arcade">Games</a><a href="websites.html" aria-current="page">Websites</a><a href="index.html#contact">Contact</a>
+  </div>
+  <div class="drop" id="extras-menu">
+    <button type="button" data-action="control-panel">Settings</button>
+    <a href="index.html?replay">Replay the intro</a>
+    <button type="button" data-action="gus">Find Gus <small>or type "gus"</small></button>
+    <hr>
+    <button type="button" data-action="about-theatre">About this theatre</button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="tvhead container" id="wall" data-guide="Welcome to my TV room. Use the remote, the arrow keys or the number keys to change channel.">
+    <h1>Nine websites, one remote</h1>
+    <p class="tvhead__lede">Since 2023 I've run a small web agency. These are nine of the forty-something sites we've shipped, all on air at once, here in the theatre lobby. Change the channel with the remote, the arrow keys or the number keys.</p>
+  </section>
+
+  <section class="tvstage container" aria-label="Now playing">
+    <div class="tvstage__tv">
+      <div class="crt crt--big">
+        <div class="crt__screen" data-screen>
+          <div class="screen__browse"><img class="screen__img" alt="" data-shot></div>
+          <div class="testcard" data-testcard hidden><div class="testcard__bars"></div><p>NO SIGNAL</p><small data-testcard-note>This channel is off the air</small></div>
+          <div class="gustv" data-gustv hidden><img src="assets/img/photos/gus.webp" alt="Gus the hamster, live" width="225" height="246"><canvas class="px" width="110" height="12"></canvas><p>LIVE: HAMSTER CAM</p></div>
+          <canvas class="crt__noise" width="160" height="100" aria-hidden="true"></canvas>
+          <span class="crt__osd" data-osd aria-hidden="true">CH 01</span>
+          <span class="crt__lower" data-lower aria-hidden="true"></span>
+          <div class="crt__off" data-off hidden><p>Thanks for watching.</p><small>Press the power button to turn the TV back on.</small></div>
+        </div>
+        <span class="crt__knobs" aria-hidden="true"><i></i><i></i><b></b></span>
+      </div>
+      <figure class="phone" data-phone aria-hidden="true"><img alt="" data-phone-shot><figcaption>Also on phones</figcaption></figure>
+    </div>
+
+    <div class="tvstage__side">
+      <article class="listing paper" aria-live="polite" aria-atomic="true">
+        <p class="listing__slot"><img src="assets/img/icons/tv.png" alt="" width="28" height="28" class="px"><span data-slot>Channel 01, on air now</span></p>
+        <h2 class="listing__title" data-title>Therapy Dent</h2>
+        <p class="listing__genre" data-genre>Medical drama, but calm</p>
+        <p class="listing__blurb" data-blurb></p>
+        <p class="listing__quip" data-quip></p>
+        <div class="listing__actions"><a class="btn btn--primary" data-visit href="#" target="_blank" rel="noopener">Visit the site</a></div>
+      </article>
+
+      <div class="remote" role="group" aria-label="Remote control">
+        <div class="remote__top">
+          <button class="remote__power" type="button" data-r="power" aria-label="Power" aria-pressed="true"></button>
+          <span class="remote__brand">CIPRIAN</span>
+          <button class="remote__mute" type="button" data-r="mute">Mute</button>
+        </div>
+        <div class="remote__ch">
+          <button type="button" data-r="up" aria-label="CH + (next channel)">CH +</button>
+          <button type="button" data-r="down" aria-label="CH - (previous channel)">CH -</button>
+        </div>
+        <div class="remote__pad">
+          <button type="button" data-r="1">1</button><button type="button" data-r="2">2</button><button type="button" data-r="3">3</button>
+          <button type="button" data-r="4">4</button><button type="button" data-r="5">5</button><button type="button" data-r="6">6</button>
+          <button type="button" data-r="7">7</button><button type="button" data-r="8">8</button><button type="button" data-r="9">9</button>
+          <button type="button" data-r="guide" aria-label="Guide: jump to the channel guide">Guide</button><button type="button" data-r="0">0</button><button type="button" data-r="ok" aria-label="OK: visit this site">OK</button>
+        </div>
+        <p class="remote__entry" aria-live="polite" data-entry></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="channels container" id="grid" aria-labelledby="grid-h" data-guide="Every channel at a glance. Click any screen to tune in.">
+    <h2 id="grid-h">Channel guide</h2>
+    <ol class="channels__grid" data-grid></ol>
+  </section>
+
+  <section class="agency container" id="agency" aria-labelledby="agency-h" data-guide="Want your own channel? You know where to find me.">
+    <div class="agency__card paper">
+      <img src="assets/img/icons/tv.png" alt="" width="64" height="64" class="px">
+      <div>
+        <h2 id="agency-h">Want your own channel?</h2>
+        <p>Enkidu Media builds websites, online stores and the marketing around them. Or write to me directly and we'll figure out what you need.</p>
+        <div class="agency__actions">
+          <a class="btn btn--primary" href="https://enkidumedia.com/" target="_blank" rel="noopener">Visit enkidumedia.com</a>
+          <a class="btn" href="index.html#contact">Write to me</a>
+          <a class="btn btn--velvet" href="index.html">Back to the stage</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="tvfoot">
+  <div class="container">
+    <p>© 2026 Ciprian-Minodor Mitoceanu. The TV wall at Ciprian's String Theatre.</p>
+    <p><a href="index.html#contact">Stage door</a> &nbsp; <a href="https://github.com/ciprian-mx" target="_blank" rel="noopener">GitHub</a> &nbsp; <a href="resume/Resume_Mitoceanu_Ciprian_Minodor.pdf" target="_blank" rel="noopener">Resume</a> &nbsp; <button class="linkish" type="button" data-action="control-panel">Settings</button></p>
+  </div>
+</footer>
+
+<div class="guide" aria-hidden="true">
+  <canvas class="guide__canvas"></canvas>
+  <div class="guide__bubble"></div>
+  <button class="guide__hit" type="button" tabindex="-1"></button>
+</div>
+</body>
+</html>

@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ciprian's String Theatre: Ciprian-Minodor Mitoceanu, machine learning and websites</title>
+<meta name="description" content="Ciprian-Minodor Mitoceanu studies Computer Science at the University of Bucharest and builds machine-learning systems, AI agents and websites. Every agent on this stage is on strings.">
+<meta name="author" content="Ciprian-Minodor Mitoceanu">
+<meta name="theme-color" content="#120d18">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ciprian's String Theatre">
+<meta property="og:description" content="Ciprian-Minodor Mitoceanu: ML student, builder of websites and AI agents, owner of one (1) hamster. The show starts after 100 epochs of rehearsal.">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/rye-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/alegreya-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/vt323-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/theatre.css">
+<link rel="stylesheet" href="assets/css/home.css">
+<link rel="stylesheet" href="assets/css/games.css">
+<script>
+  (function () {
+    var d = document.documentElement; d.classList.add('js');
+    var replay = /[?&]replay\b/.test(location.search), seen = false;
+    try { seen = sessionStorage.getItem('cst.booted') === '1'; } catch (e) {}
+    if (replay || !seen) d.classList.add('booting');
+  })();
+</script>
+<script defer src="assets/js/sprites.js"></script>
+<script defer src="assets/js/core.js"></script>
+<script defer src="assets/js/scene.js"></script>
+<script defer src="assets/js/marionette.js"></script>
+<script defer src="assets/js/header.js"></script>
+<script defer src="assets/js/stage.js"></script>
+<script defer src="assets/js/loader.js"></script>
+<script defer src="assets/js/journey.js"></script>
+<script defer src="assets/js/guide.js"></script>
+<script defer src="assets/js/curtaincall.js"></script>
+<script defer src="assets/js/world.js"></script>
+<script defer src="assets/js/gus.js"></script>
+<script defer src="assets/js/games/penalty.js"></script>
+<script defer src="assets/js/games/riskgate.js"></script>
+<script defer src="assets/js/games/callgrade.js"></script>
+<script defer src="assets/js/games/distill.js"></script>
+<script defer src="assets/js/games/sortrace.js"></script>
+<script defer src="assets/js/sites-data.js"></script>
+<script defer src="assets/js/main.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<!-- Rehearsal: the site trains for 100 epochs on a board hung in front of the closed curtain -->
+<div class="rehearsal" id="rehearsal">
+  <div class="rehearsal__board">
+    <div class="rehearsal__top">
+      <span class="rehearsal__cmd">python rehearse.py --cast ciprian</span>
+      <button class="rehearsal__skip" type="button">Skip rehearsal <kbd>Enter</kbd></button>
+    </div>
+    <div class="rehearsal__grid">
+      <figure class="rehearsal__sample" aria-hidden="true">
+        <canvas class="px" width="32" height="32"></canvas>
+        <figcaption>Epoch <span data-ep>0</span>: denoising<br>the lead actor</figcaption>
+      </figure>
+      <pre class="rehearsal__log" aria-hidden="true"></pre>
+      <div class="rehearsal__side" aria-hidden="true">
+        <canvas class="rehearsal__loss"></canvas>
+        <dl class="rehearsal__metrics">
+          <dt>loss</dt><dd data-m="loss">2.412</dd>
+          <dt>val</dt><dd data-m="val">2.538</dd>
+          <dt>acc</dt><dd data-m="acc">0.091</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="rehearsal__bottom">
+      <div class="rehearsal__bar" aria-hidden="true"><span></span></div>
+      <p class="rehearsal__count" role="status" aria-live="off"><span data-left>100</span> epochs left</p>
+    </div>
+  </div>
+</div>
+
+<header class="marquee" id="marquee">
+  <a class="marquee__logo" href="#top">
+    <span class="marquee__sign"><span class="marquee__name">Ciprian's</span> <span class="marquee__sub">String Theatre</span><span class="sr-only">, back to the stage</span></span>
+  </a>
+  <nav class="rigging" aria-label="Main">
+    <ul class="rigging__list">
+      <li><a class="sign" href="#about" style="--len:9px"><span class="sign__board">About</span></a></li>
+      <li><a class="sign" href="#journey" style="--len:13px"><span class="sign__board">Journey</span></a></li>
+      <li><a class="sign" href="#projects" style="--len:8px"><span class="sign__board">Projects</span></a></li>
+      <li><a class="sign" href="#arcade" style="--len:12px"><span class="sign__board">Games</span></a></li>
+      <li><a class="sign" href="websites.html" style="--len:9px"><span class="sign__board">Websites</span></a></li>
+      <li><a class="sign" href="#contact" style="--len:13px"><span class="sign__board">Contact</span></a></li>
+    </ul>
+  </nav>
+  <div class="marquee__tools">
+    <button class="tool tool--strings" type="button" data-action="transform" aria-keyshortcuts="t" aria-label="Play as me" title="Walk pixel me through the site (shortcut: T)">
+      <img src="assets/img/icons/control.png" alt="" width="24" height="24"><span>Play as me</span>
+    </button>
+    <button class="tool tool--icon" type="button" data-sound aria-pressed="false" title="Sound">
+      <img src="assets/img/icons/speaker.png" alt="" width="24" height="24"><span class="sr-only">Sound off</span>
+    </button>
+    <button class="tool marquee__more" type="button" data-menu aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <button class="tool tool--icon" type="button" data-menu aria-expanded="false" aria-controls="extras-menu" title="More">
+      <span aria-hidden="true" style="font-size:1.4rem;line-height:1">&#8943;</span><span class="sr-only">More options</span>
+    </button>
+    <span class="showtime" title="Time in Bucharest"><small>Bucharest</small><span data-clock>--:--</span></span>
+  </div>
+  <div class="drop" id="nav-menu">
+    <a href="#about">About</a><a href="#journey">Journey</a><a href="#projects">Projects</a><a href="#brewing">In rehearsal</a><a href="#arcade">Games</a><a href="websites.html">Websites</a><a href="#contact">Contact</a>
+  </div>
+  <div class="drop" id="extras-menu">
+    <button type="button" data-action="control-panel">Settings</button>
+    <button type="button" data-action="replay">Replay the intro</button>
+    <button type="button" data-action="gus">Find Gus <small>or type "gus"</small></button>
+    <hr>
+    <button type="button" data-action="about-theatre">About this theatre</button>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ============ The stage ============ -->
+  <section class="stage" id="top" aria-labelledby="hero-title" data-guide="Hi! I'm the small one up here. Scroll and I'll walk you through the programme.">
+    <canvas class="stage__canvas" aria-hidden="true"></canvas>
+    <div class="valance stage__valance" aria-hidden="true"></div>
+    <div class="stage__curtain stage__curtain--l velvet" aria-hidden="true"><i class="tieback"></i></div>
+    <div class="stage__curtain stage__curtain--r velvet" aria-hidden="true"><i class="tieback"></i></div>
+
+    <div class="bill">
+      <div class="bill__cloth">
+        <p class="bill__kicker">Tonight on stage</p>
+        <h1 id="hero-title">Ciprian-Minodor Mitoceanu</h1>
+        <p class="bill__and">and his marvellous machines</p>
+        <p class="bill__lede">I study Computer Science at the University of Bucharest, build machine-learning systems, ship websites for real clients, and cook more than a student reasonably should.</p>
+        <div class="bill__actions">
+          <a class="btn btn--primary" href="#about">See the show</a>
+          <button class="btn" type="button" data-action="transform">Play as pixel me</button>
+          <a class="btn btn--velvet" href="resume/Resume_Mitoceanu_Ciprian_Minodor.pdf" target="_blank" rel="noopener"><img src="assets/img/icons/resume.png" alt="" width="24" height="24">Resume (PDF)</a>
+        </div>
+        <p class="bill__aside">Yes, Minodor is my real middle name. Yes, it sounds like a wizard. One of them agrees.</p>
+      </div>
+    </div>
+
+    <div class="stage__cast" role="group" aria-label="The cast. Press a puppet to make it perform.">
+      <button type="button" class="cast" data-cast="wizard"><span class="sr-only">The wizard</span></button>
+      <button type="button" class="cast" data-cast="ciprian"><span class="sr-only">Ciprian, the puppeteer</span></button>
+      <button type="button" class="cast" data-cast="bot"><span class="sr-only">The AI agent on Ciprian's strings</span></button>
+      <button type="button" class="cast" data-cast="chef"><span class="sr-only">The chef</span></button>
+      <button type="button" class="cast" data-cast="footballer"><span class="sr-only">The footballer</span></button>
+    </div>
+    <button class="stage__trapdoor" type="button" data-gus aria-label="A trapdoor in the stage floor. Something small is scratching under it."></button>
+    <div class="stage__bubble" role="status"><p></p><button class="btn btn--small btn--primary" type="button" hidden></button></div>
+    <p class="stage__hint" aria-hidden="true">Drag a puppet by its body, or click one to hear it talk.</p>
+  </section>
+
+  <!-- ============ Meet the puppeteer ============ -->
+  <section id="about" class="section section--paper" aria-labelledby="about-h" data-guide="That's the real me in the photo. The puppet version has better posture.">
+    <div class="container about__grid">
+      <div class="headshot">
+        <figure class="headshot__photo">
+          <img src="assets/img/photos/ciprian.webp" alt="Ciprian in a striped shirt, standing in an ornate hall with arched balconies" width="400" height="400" loading="lazy">
+          <canvas aria-hidden="true"></canvas>
+          <figcaption><span>Season 2 of 3 (year two)</span><button type="button" data-puppet-toggle aria-pressed="false">Puppet me</button></figcaption>
+        </figure>
+        <dl class="castlist">
+          <div><dt>Role</dt><dd>Machine-learning apprentice, founder</dd></div>
+          <div><dt>Home</dt><dd>Botoșani, now Bucharest, Romania</dd></div>
+          <div><dt>Company</dt><dd>Faculty of Mathematics and Computer Science, University of Bucharest</dd></div>
+          <div><dt>Next act</dt><dd>A research master's in machine learning</dd></div>
+          <div><dt>Understudy</dt><dd>Gus, a hamster</dd></div>
+          <div><dt>Weakness</dt><dd>A fantasy movie marathon at 1 a.m.</dd></div>
+        </dl>
+      </div>
+      <div class="about__text">
+        <h2 id="about-h" class="act"><span class="act__num" aria-hidden="true">I</span>Meet the puppeteer</h2>
+        <p>I like problems that fight back. In high school that meant informatics olympiads: I qualified for the national olympiad in 2025, after three years in a row on the county podium. At sixteen I started a web agency, which has since shipped more than forty sites and campaigns for clients in six countries.</p>
+        <p>These days I point that stubbornness at machine learning: audio pipelines that grade sales calls, LLM research agents that are never allowed near the trade button, and small models distilled from big ones. I like systems where the AI does the clever part and something deterministic holds the strings. On the side I've evaluated deep-tech startups as a VC analyst and written product requirements for an AI platform, so I can also tell you why a model should exist, not just how to train it.</p>
+        <div class="tricks">
+          <h3>Bag of tricks</h3>
+          <div class="tricks__cols">
+            <div><h4>Languages</h4><ul><li>Python</li><li>C++</li><li>SQL</li><li>JavaScript</li><li>HTML/CSS</li><li>x86 Assembly (AT&amp;T)</li><li>Prolog</li></ul></div>
+            <div><h4>Tools</h4><ul><li>Git</li><li>Docker</li><li>AWS</li><li>Linux/Bash</li></ul></div>
+            <div><h4>Libraries</h4><ul><li>pandas</li><li>NumPy</li><li>Matplotlib</li><li>scikit-learn</li><li>gs-quant</li><li>Alpaca SDK</li></ul></div>
+          </div>
+          <p class="tricks__notes">Stage notes: x86 assembly in AT&amp;T syntax was learned, survived, and is now used mostly to bond with other survivors. Prolog is fluent and rarely invited to parties.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ The journey: a walk through nine scenes ============ -->
+  <section id="journey" class="journey" aria-labelledby="journey-h" data-guide="Nine scenes, one marionette. Keep scrolling and he walks.">
+    <div class="journey__pin">
+      <div class="journey__head container">
+        <div>
+          <h2 id="journey-h" class="act act--light"><span class="act__num" aria-hidden="true">II</span>The journey so far</h2>
+          <p class="journey__lede">Nine scenes, from Botoșani to Bucharest. Keep scrolling and I'll walk you through them.</p>
+        </div>
+        <ol class="knots" aria-label="Jump to a scene"></ol>
+      </div>
+      <div class="journey__view">
+        <ol class="journey__track">
+          <li class="scene">
+            <div class="scene__card">
+              <p class="scene__when">2022 to 2025</p>
+              <h3>“Mihai Eminescu” National College, Botoșani</h3>
+              <p>Mathematics and computer science track, where I learned that "time limit exceeded" is an emotion. Qualified for the National Olympiad in Informatics (ONI) in 2025, after three straight podiums at the county stage, 2023 to 2025.</p>
+            </div>
+            <div class="scene__set" aria-hidden="true">
+              <svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMax meet"><path d="M72 236 92 170h8l-16 66z" fill="#6b4426"/><path d="M226 236l20-66h8l-16 66z" fill="#6b4426"/><rect x="40" y="100" width="210" height="136" fill="#efe1c2"/><path d="M28 102 145 44 262 102z" fill="#e6d2a6"/><circle cx="145" cy="80" r="14" fill="#fff8e6"/><path d="M145 80V70M145 80l7 4" fill="none"/><rect x="28" y="100" width="234" height="10" fill="#d6be8a"/><g fill="#e8d6b0"><rect x="56" y="116" width="18" height="112"/><rect x="94" y="116" width="18" height="112"/><rect x="178" y="116" width="18" height="112"/><rect x="216" y="116" width="18" height="112"/></g><path d="M128 236v-60a17 17 0 0 1 34 0v60z" fill="#7a4a26"/><rect x="24" y="226" width="242" height="10" fill="#c9ae76"/><rect x="284" y="194" width="36" height="42" fill="#cfd6e4"/><rect x="320" y="174" width="36" height="62" fill="#f2c262"/><rect x="356" y="206" width="36" height="30" fill="#d99b6a"/><g font-family="Rye, serif" font-size="20" fill="#2b1d14" stroke="none" text-anchor="middle"><text x="302" y="223">2</text><text x="338" y="213">1</text><text x="374" y="229">3</text></g><path d="M326 136h24v10a12 12 0 0 1-24 0z" fill="#ffd45c"/><path d="M326 140h-6a6 6 0 0 0 6 8M350 140h6a6 6 0 0 1-6 8" fill="none"/><rect x="334" y="158" width="8" height="8" fill="#ffd45c"/><rect x="328" y="166" width="20" height="8" fill="#e3ae47"/></svg>
+            </div>
+          </li>
+          <li class="scene">
+            <div class="scene__card">
+              <p class="scene__when">February 2023 to now</p>
+              <h3>Founder: Enkidu Media, Leadilize and Halcyon Media Production</h3>
+              <p>Bootstrapped a six-person digital agency to $30k in revenue: 40+ client websites and marketing campaigns across six countries. <a href="websites.html">Nine of them are on TV right now.</a></p>
+            </div>
+            <div class="scene__set" aria-hidden="true">
+              <svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMax meet"><rect x="40" y="92" width="210" height="144" fill="#2f5d68"/><path d="M30 92h230l-14 34H44z" fill="#f3e5c7"/><g fill="#c8323a"><path d="M30 92h26l-5 34H44z"/><path d="M82 92h26l-3 34H87z"/><path d="M134 92h26l-1 34h-24z"/><path d="M186 92h26l1 34h-24z"/><path d="M238 92h22l-14 34h-10z"/></g><rect x="78" y="54" width="134" height="30" rx="5" fill="#e3ae47"/><text x="145" y="75" text-anchor="middle" font-family="Rye, serif" font-size="16" fill="#2b1d14" stroke="none">Enkidu Media</text><path d="M110 54 100 30M180 54l10-24" fill="none" stroke-width="2"/><rect x="60" y="140" width="110" height="74" fill="#a9dbd9"/><rect x="88" y="166" width="54" height="32" fill="#1c2a44"/><rect x="94" y="171" width="42" height="22" fill="#ffb000" stroke="none"/><rect x="80" y="198" width="70" height="7" fill="#c3cad8"/><path d="M188 236v-90h46v90z" fill="#7a4a26"/><circle cx="224" cy="194" r="3" fill="#e3ae47"/><g><rect x="282" y="174" width="58" height="46" rx="7" fill="#7a5233"/><rect x="288" y="180" width="38" height="32" rx="4" fill="#7fd1c3"/><rect x="292" y="186" width="30" height="5" fill="#fff" stroke="none"/><rect x="300" y="124" width="58" height="46" rx="7" fill="#7a5233"/><rect x="306" y="130" width="38" height="32" rx="4" fill="#f2a6b8"/><rect x="310" y="136" width="20" height="5" fill="#fff" stroke="none"/><rect x="330" y="186" width="58" height="46" rx="7" fill="#7a5233"/><rect x="336" y="192" width="38" height="32" rx="4" fill="#ffd45c"/><rect x="340" y="198" width="26" height="5" fill="#fff" stroke="none"/></g></svg>
+            </div>
+          </li>
+          <li class="scene">
+            <div class="scene__card">
+              <p class="scene__when">2025 to 2028</p>
+              <h3>University of Bucharest, Faculty of Mathematics and Computer Science</h3>
+              <p>Admitted with a perfect 10/10 on the Honours/Olympiad track, ranked 32nd of 324 candidates, and took 3rd prize in the UNIBUC Math and Computer Science Contest. Graduating in June 2028.</p>
+            </div>
+            <div class="scene__set" aria-hidden="true">
+              <svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMax meet"><rect x="30" y="104" width="300" height="132" fill="#e9ddc4"/><path d="M20 106 180 52l160 54z" fill="#dccaa4"/><rect x="20" y="104" width="320" height="12" fill="#cdb78c"/><circle cx="180" cy="88" r="12" fill="#c8323a"/><g fill="#efe5d0"><rect x="48" y="120" width="20" height="108"/><rect x="96" y="120" width="20" height="108"/><rect x="244" y="120" width="20" height="108"/><rect x="292" y="120" width="20" height="108"/></g><rect x="140" y="124" width="80" height="54" fill="#f3e5c7"/><text x="180" y="160" text-anchor="middle" font-family="Rye, serif" font-size="24" fill="#7c1621" stroke="none">10/10</text><path d="M140 124l-6-10M220 124l6-10" fill="none" stroke-width="2"/><path d="M160 236v-46h40v46z" fill="#7a4a26"/><rect x="16" y="228" width="328" height="8" fill="#c4a86e"/><path d="M358 236V58" fill="none" stroke-width="4"/><rect x="360" y="60" width="12" height="32" fill="#2b5694"/><rect x="372" y="60" width="12" height="32" fill="#ffd45c"/><rect x="384" y="60" width="12" height="32" fill="#c8323a"/></svg>
+            </div>
+          </li>
+          <li class="scene">
+            <div class="scene__card">
+              <p class="scene__when">March to September 2026</p>
+              <h3>VerbaScore, team lead</h3>
+              <p>Led a cross-functional team of four building an AI that grades sales calls. <a href="#projects">See it in the repertoire.</a></p>
+            </div>
+            <div class="scene__set" aria-hidden="true">
+              <svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMax meet"><path d="M150 236h60l-12-10h-36z" fill="#3a3a3a"/><path d="M180 226V120" fill="none" stroke-width="6"/><rect x="156" y="52" width="48" height="74" rx="24" fill="#c3cad8"/><g fill="none" stroke-width="2"><path d="M158 70h44M158 82h44M158 94h44M158 106h44"/></g><path d="M146 92a34 34 0 0 0 68 0" fill="none" stroke-width="5"/><g fill="#ffb000"><rect x="234" y="104" width="10" height="40" rx="4"/><rect x="252" y="84" width="10" height="80" rx="4"/><rect x="270" y="112" width="10" height="24" rx="4"/><rect x="288" y="94" width="10" height="60" rx="4"/><rect x="306" y="116" width="10" height="16" rx="4"/></g><g fill="#7fd1c3"><rect x="62" y="110" width="10" height="20" rx="4"/><rect x="80" y="96" width="10" height="48" rx="4"/><rect x="98" y="114" width="10" height="12" rx="4"/><rect x="116" y="102" width="10" height="36" rx="4"/></g><rect x="300" y="168" width="78" height="62" rx="4" fill="#fff8e6" transform="rotate(6 339 199)"/><text x="340" y="217" text-anchor="middle" font-family="Rye, serif" font-size="38" fill="#2f7a3c" stroke="none" transform="rotate(6 339 199)">A</text></svg>
+            </div>
+          </li>
+          <li class="scene">
+            <div class="scene__card">
+              <p class="scene__when">July to October 2026</p>
+              <h3>Venture Capital Analyst, Underline Ventures</h3>
+              <p>Took apart the technical stacks, architectures and roadmaps of early-stage tech and deep-tech startups, talked shop with their CTOs, wrote technical deep-dives and argued about defensibility in investment committees.</p>
+            </div>
+            <div class="scene__set" aria-hidden="true">
+              <svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMax meet"><path d="M248 236 286 84M330 236 292 84M289 84l8 152" fill="none" stroke-width="5"/><rect x="232" y="60" width="118" height="100" fill="#fff8e6"/><path d="M244 144h96M246 150V70" fill="none" stroke-width="2"/><path d="M250 138c24-2 40-6 56-20s22-28 30-48" fill="none" stroke="#2f7a3c" stroke-width="5"/><path d="M326 66l12 0-2 12" fill="none" stroke="#2f7a3c" stroke-width="5"/><rect x="40" y="170" width="170" height="16" fill="#7a4a26"/><path d="M56 186v50M194 186v50" fill="none" stroke-width="6"/><rect x="70" y="140" width="56" height="30" rx="5" fill="#5a3a22"/><path d="M88 140v-8h20v8" fill="none" stroke-width="3"/><path d="M160 166c0-30 6-46 14-52 8 6 14 22 14 52z" fill="#e8e6f0"/><circle cx="174" cy="132" r="5" fill="#7fd1c3"/><path d="M160 158l-10 10h10M188 158l10 10h-10" fill="#c8323a"/><path d="M168 168l6 10 6-10" fill="#ffb000"/></svg>
+            </div>
+          </li>
+          <li class="scene">
+            <div class="scene__card">
+              <p class="scene__when">August to September 2026</p>
+              <h3>Synthetix Alpha</h3>
+              <p>A sandboxed AI trading platform where language models do the research and deterministic code does the trading. <a href="#projects">See it in the repertoire.</a></p>
+            </div>
+            <div class="scene__set" aria-hidden="true">
+              <svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMax meet"><rect x="30" y="40" width="190" height="130" fill="#13202a"/><g stroke-width="2"><path d="M54 60v80M84 70v70M114 50v60M144 70v50M174 44v60M204 56v50" fill="none" stroke="#9fb4c4"/><rect x="48" y="80" width="12" height="40" fill="#e05a4e"/><rect x="78" y="90" width="12" height="30" fill="#e05a4e"/><rect x="108" y="66" width="12" height="30" fill="#3fbf6a"/><rect x="138" y="80" width="12" height="26" fill="#e05a4e"/><rect x="168" y="56" width="12" height="34" fill="#3fbf6a"/><rect x="198" y="64" width="12" height="28" fill="#3fbf6a"/></g><path d="M80 236v-64M170 236v-64" fill="none" stroke-width="5"/><rect x="250" y="80" width="120" height="156" fill="#5c5f6c"/><path d="M250 80h120l-10-20H260z" fill="#7d8191"/><g fill="none" stroke="#2b2e38" stroke-width="5"><path d="M270 92v144M290 92v144M310 92v144M330 92v144M350 92v144M250 120h120M250 160h120M250 200h120"/></g><rect x="262" y="40" width="96" height="24" rx="4" fill="#ffb000"/><text x="310" y="57" text-anchor="middle" font-family="VT323, monospace" font-size="20" fill="#170f07" stroke="none">risk.yaml</text><rect x="210" y="186" width="30" height="30" rx="5" fill="#a3acbd"/><rect x="215" y="192" width="20" height="14" fill="#11292e"/><rect x="218" y="196" width="4" height="5" fill="#79ffb4" stroke="none"/><rect x="228" y="196" width="4" height="5" fill="#79ffb4" stroke="none"/><path d="M225 186v-10" fill="none" stroke-width="2"/><circle cx="225" cy="174" r="3" fill="#ff5a5a"/><rect x="212" y="216" width="26" height="20" fill="#7d8597"/></svg>
+            </div>
+          </li>
+          <li class="scene">
+            <div class="scene__card">
+              <p class="scene__when">November 2026 to now</p>
+              <h3>Project Manager Intern, Code of Talent</h3>
+              <p>Leading requirements for LunarAI, a platform that turns a task description into a small specialised model (1.5B to 8B parameters) distilled from frontier LLMs and deployable locally with Docker and Ollama. I wrote the business requirements, prioritised them with MoSCoW, mapped the journey from synthetic data to LLM-as-a-judge evaluation, and keep the Scrum board honest.</p>
+            </div>
+            <div class="scene__set" aria-hidden="true">
+              <svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMax meet"><path d="M60 236h120l-10-14H70z" fill="#5a3a22"/><path d="M100 222c-34 0-50-22-50-50 0-26 22-42 34-48V84h32v40c12 6 34 22 34 48 0 28-16 50-50 50z" fill="#d9ccf0"/><path d="M58 176c0 26 18 42 42 42s42-16 42-42z" fill="#8e5cc9"/><rect x="82" y="72" width="36" height="14" fill="#c3cad8"/><path d="M118 80c40-10 60-6 80 14s14 40 34 56" fill="none" stroke-width="7"/><path d="M118 80c40-10 60-6 80 14s14 40 34 56" fill="none" stroke="#d9ccf0" stroke-width="3"/><path d="M230 236v-40c0-12 8-20 14-24v-18h16v18c6 4 14 12 14 24v40z" fill="#e6f7f2"/><path d="M232 210h40v24h-40z" fill="#4fc3a8"/><circle cx="252" cy="198" r="6" fill="#fff8d6"/><circle cx="255" cy="196" r="5" fill="#e6f7f2" stroke="none"/><rect x="292" y="70" width="96" height="120" fill="#f3e5c7"/><path d="M324 70v120M356 70v120" fill="none" stroke-width="2"/><g stroke-width="1.5"><rect x="298" y="80" width="20" height="16" fill="#ffe08a"/><rect x="298" y="104" width="20" height="16" fill="#f2a6b8"/><rect x="330" y="84" width="20" height="16" fill="#9fd3d6"/><rect x="362" y="80" width="20" height="16" fill="#b8e0a0"/><rect x="362" y="104" width="20" height="16" fill="#b8e0a0"/><rect x="362" y="128" width="20" height="16" fill="#b8e0a0"/></g><path d="M316 190l-10 46M364 190l10 46" fill="none" stroke-width="4"/></svg>
+            </div>
+          </li>
+          <li class="scene">
+            <div class="scene__card">
+              <p class="scene__when">Now</p>
+              <h3>Research, in rehearsal</h3>
+              <p>Argument mining and trustworthy retrieval in Romanian. <a href="#brewing">Peek into the cauldron.</a></p>
+            </div>
+            <div class="scene__set" aria-hidden="true">
+              <svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMax meet"><path d="M120 236l20-30M260 236l-20-30" fill="none" stroke-width="6"/><path d="M110 150h160l-8 14c0 34-30 56-72 56s-72-22-72-56z" fill="#2b2c3e"/><rect x="102" y="140" width="176" height="16" rx="6" fill="#3c3d52"/><path d="M116 148c20-8 128-8 148 0" fill="#55d16b"/><g fill="#55d16b" stroke-width="2"><circle cx="150" cy="118" r="10"/><circle cx="200" cy="92" r="13"/><circle cx="246" cy="120" r="9"/><circle cx="196" cy="48" r="10"/><circle cx="252" cy="66" r="8"/></g><g fill="none" stroke="#f3e5c7" stroke-width="2.5"><path d="M160 112l28-14M210 98l28 16M198 79V58M206 52l38 10M246 74l2 36"/></g><path d="M160 196h60v20h-60z" fill="#ffb000" opacity=".25" stroke="none"/><g fill="#e3572e" stroke="none"><path d="M150 236c-10-14 4-20 0-32 12 8 14 22 6 32z"/><path d="M196 236c-12-16 6-24 0-38 14 10 18 26 8 38z"/><path d="M238 236c-10-14 4-20 0-32 12 8 14 22 6 32z"/></g><rect x="296" y="196" width="78" height="40" rx="3" fill="#2b5694"/><rect x="300" y="200" width="70" height="8" fill="#f3e5c7"/><text x="335" y="230" text-anchor="middle" font-family="Rye, serif" font-size="16" fill="#ffe08a" stroke="none">RAG</text></svg>
+            </div>
+          </li>
+          <li class="scene">
+            <div class="scene__card">
+              <p class="scene__when">Next</p>
+              <h3>A research master's in machine learning</h3>
+              <p>Ideally somewhere with mountains. If you run a lab and need someone stubborn, <a href="#contact">say hi</a>.</p>
+            </div>
+            <div class="scene__set" aria-hidden="true">
+              <svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMax meet"><path d="M0 236 110 70l60 80 70-120 160 206z" fill="#3a4270"/><path d="M110 70l-24 36 14-4 10 12 12-14 18 4zM240 30l-30 52 16-6 14 12 12-14 22 4z" fill="#eef1f7"/><path d="M40 236c60-20 80-40 130-56s60-50 70-100" fill="none" stroke="#c9ae76" stroke-width="5" stroke-dasharray="10 9"/><path d="M240 30V2" fill="none" stroke-width="3"/><path d="M241 3h26l-6 8 6 8h-26z" fill="#c8323a"/><path d="M320 236v-70" fill="none" stroke-width="5"/><path d="M290 172h70l12 12-12 12h-70z" fill="#e3ae47"/><text x="326" y="190" text-anchor="middle" font-family="Rye, serif" font-size="14" fill="#2b1d14" stroke="none">Master's</text><g fill="#2f5d3c"><path d="M20 236l14-40 14 40z"/><path d="M48 236l12-32 12 32z"/><path d="M360 236l14-44 14 44z"/></g></svg>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ The repertoire ============ -->
+  <section id="projects" class="section section--paper" aria-labelledby="projects-h" data-guide="The repertoire. Most of these come with a demo you can actually play.">
+    <div class="container">
+      <h2 id="projects-h" class="act"><span class="act__num" aria-hidden="true">III</span>The repertoire</h2>
+      <p class="section__lede">Things I've built, tested and occasionally broken on purpose. Most of them have a tiny playable demo.</p>
+      <div class="playbills">
+        <article class="playbill playbill--headliner" aria-labelledby="p-verba">
+          <div class="playbill__head"><div class="playbill__icon"><img src="assets/img/icons/mic.png" alt="" width="40" height="40"></div>
+            <div><h3 id="p-verba">VerbaScore</h3><p class="playbill__billing">Headliner. Speech and LLMs, 2026</p></div></div>
+          <p>Grades sales calls so managers don't have to listen to all of them. An audio pipeline (Soniox transcription plus LLMs) splits each call into sales stages, tracks talk-time ratio, per-turn sentiment and off-topic detours, then scores the call.</p>
+          <ul>
+            <li>Kanban CRM and a conversational AI agent that link call outcomes to closed-deal revenue and objection analytics</li>
+            <li>Automatic call recording through Salestrail and Zoom integrations</li>
+            <li>Led a cross-functional team of four, owning the roadmap and the deadlines</li>
+          </ul>
+          <p class="playbill__stack">Python, TypeScript, PHP with Blade, JavaScript</p>
+          <div class="playbill__actions"><button class="btn btn--small btn--primary" type="button" data-game="callgrade">Play the demo</button><a class="btn btn--small" href="https://verbascore.yachts/#/" target="_blank" rel="noopener">Visit VerbaScore</a></div>
+        </article>
+
+        <article class="playbill playbill--headliner" aria-labelledby="p-synth">
+          <div class="playbill__head"><div class="playbill__icon"><img src="assets/img/icons/chart.png" alt="" width="40" height="40"></div>
+            <div><h3 id="p-synth">Synthetix Alpha</h3><p class="playbill__billing">Headliner. AI and quant, 2026</p></div></div>
+          <p>Language models do the research. Code holds the keys. A sandboxed AI trading platform that keeps LLM strategy research completely separate from a deterministic execution runtime, on paper accounts only.</p>
+          <ul>
+            <li>Declarative backtesting engine over 10+ years of end-of-day and 15-minute option chains</li>
+            <li>Automated arXiv research pipeline and LLM benchmark harness</li>
+            <li>Dockerized FastAPI and Next.js command center with FRED macro and Finnhub news feeds and two-step operator approval</li>
+            <li>Idempotent, crash-safe execution engine behind YAML risk gates</li>
+          </ul>
+          <p class="playbill__stack">Python, TypeScript, FastAPI, Next.js, gs-quant, Alpaca</p>
+          <div class="playbill__actions"><button class="btn btn--small btn--primary" type="button" data-game="riskgate">Play the demo</button><a class="btn btn--small" href="https://github.com/alan-d-smith/synthetix-alpha" target="_blank" rel="noopener">Repository</a></div>
+        </article>
+
+        <article class="playbill playbill--featured" aria-labelledby="p-lunar">
+          <div class="playbill__head"><div class="playbill__icon"><img src="assets/img/icons/flask.png" alt="" width="40" height="40"></div>
+            <div><h3 id="p-lunar">LunarAI</h3><p class="playbill__billing">Featured act. Product, 2026</p></div></div>
+          <p>Big model in, small model out. As product manager at Code of Talent, I'm defining a platform that distills a specialised 1.5B to 8B model from frontier LLMs for one task, then packages it to run locally. The target: up to 80% lower inference cost.</p>
+          <p class="playbill__stack">Requirements, MoSCoW, LLM-as-a-judge, Docker, Ollama</p>
+          <div class="playbill__actions"><button class="btn btn--small btn--primary" type="button" data-game="distill">Play the demo</button></div>
+        </article>
+
+        <article class="playbill" aria-labelledby="p-bayes">
+          <div class="playbill__head"><div class="playbill__icon"><img src="assets/img/icons/bell.png" alt="" width="40" height="40"></div>
+            <div><h3 id="p-bayes">Bayesian classifiers from scratch</h3><p class="playbill__billing">Supporting act. Machine learning</p></div></div>
+          <p>Will this song go viral? Naive Bayes and Tree-Augmented Naive Bayes, written by hand with Gaussian likelihoods over audio features like energy and danceability. TAN builds its dependency tree from conditional mutual information. Checked against scikit-learn.</p>
+          <p class="playbill__stack">Python, NumPy, pandas, scikit-learn</p>
+          <div class="playbill__actions"><a class="btn btn--small" href="https://github.com/ciprian-mx/exploring-Bayesian-classifiers" target="_blank" rel="noopener">Repository</a></div>
+        </article>
+
+        <article class="playbill" aria-labelledby="p-sort">
+          <div class="playbill__head"><div class="playbill__icon"><img src="assets/img/icons/bars.png" alt="" width="40" height="40"></div>
+            <div><h3 id="p-sort">Sorting benchmark</h3><p class="playbill__billing">Supporting act. C++, team of three</p></div></div>
+          <p>Nine sorting algorithms against nine families of nasty data, up to ten million elements, for our Data Structures course. Radix sort won the big league, insertion sort the small one. Bubble sort was just happy to be there.</p>
+          <p class="playbill__stack">C++, Python test generators, Bash</p>
+          <div class="playbill__actions"><button class="btn btn--small btn--primary" type="button" data-game="sortrace">Play the demo</button><a class="btn btn--small" href="https://github.com/bencheamatei/Sorting-Algorithms" target="_blank" rel="noopener">Repository</a></div>
+        </article>
+
+        <article class="playbill playbill--half" aria-labelledby="p-mlres">
+          <div class="playbill__head"><div class="playbill__icon"><img src="assets/img/icons/notebook.png" alt="" width="40" height="40"></div>
+            <div><h3 id="p-mlres">ML resources</h3><p class="playbill__billing">Open rehearsal. Notes in public</p></div></div>
+          <p>My public machine-learning notebook: classic algorithms implemented with examples, a Kaggle classification run (Spaceship Titanic), a diabetes-prediction case study and the roadmap I'm following.</p>
+          <p class="playbill__stack">Python, Jupyter, scikit-learn</p>
+          <div class="playbill__actions"><a class="btn btn--small" href="https://github.com/ciprian-mx/ML-resources" target="_blank" rel="noopener">Repository</a></div>
+        </article>
+
+        <article class="playbill playbill--half playbill--props" aria-labelledby="p-props">
+          <div class="playbill__head"><div class="playbill__icon"><img src="assets/img/icons/coin.png" alt="" width="40" height="40"></div>
+            <div><h3 id="p-props">The prop room</h3><p class="playbill__billing">Contents vary</p></div></div>
+          <p>Course projects, experiments, half-finished ideas and a few things I'm not ready to show yet. The rest of the props live on GitHub.</p>
+          <div class="playbill__actions"><a class="btn btn--small" href="https://github.com/ciprian-mx" target="_blank" rel="noopener">Open my GitHub</a></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ In rehearsal (research) ============ -->
+  <section id="brewing" class="section section--wings" aria-labelledby="brewing-h" data-guide="Research in rehearsal. Please don't stir.">
+    <div class="container brewing__grid">
+      <figure class="cauldron">
+        <canvas class="px" aria-hidden="true"></canvas>
+        <figcaption>“Double, double toil and trouble; fire burn and cauldron bubble.” <cite>Macbeth, who also ran a research group</cite></figcaption>
+      </figure>
+      <div>
+        <h2 id="brewing-h" class="act act--light"><span class="act__num" aria-hidden="true">IV</span>In rehearsal</h2>
+        <p class="section__lede">Two research projects rehearsing for 2027. Ask me about either one; I will talk for too long.</p>
+        <ul class="brews">
+          <li><h3>Argument mining <span class="tag">In rehearsal</span></h3><p>For a 2027 shared task: a language model reads a debate and maps which argument attacks which, then a symbolic solver works out which arguments survive. Neural for reading, logic for judging.</p></li>
+          <li><h3>Trustworthy RAG in Romanian <span class="tag">In rehearsal</span></h3><p>A retrieval-augmented assistant for Romanian technical and regulatory documents that answers with its sources, flags its own hallucinations, and gets a proper evaluation of how often it is actually right.</p></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Intermission games ============ -->
+  <section id="arcade" class="section section--paper" aria-labelledby="arcade-h" data-guide="Intermission! Pick a ticket. There's no queue.">
+    <div class="container">
+      <h2 id="arcade-h" class="act"><span class="act__num" aria-hidden="true">V</span>Intermission games</h2>
+      <p class="section__lede">Five tiny games, each built around something I've worked on. Pick a ticket and the booth drops in.</p>
+      <ul class="tickets">
+        <li><button class="ticket" type="button" data-game="penalty" style="--t:#2b5694"><img src="assets/img/icons/ball.png" alt="" width="48" height="48"><span class="ticket__body"><strong>Penalty kick</strong><span>You against a goalkeeper that learns your habits.</span><em>Sports, online learning</em></span><span class="ticket__stub" aria-hidden="true">Admit one</span></button></li>
+        <li><button class="ticket" type="button" data-game="riskgate" style="--t:#7c1621"><img src="assets/img/icons/chart.png" alt="" width="48" height="48"><span class="ticket__body"><strong>Risk gate</strong><span>Approve or veto trades from overconfident AI agents.</span><em>Synthetix Alpha</em></span><span class="ticket__stub" aria-hidden="true">Admit one</span></button></li>
+        <li><button class="ticket" type="button" data-game="callgrade" style="--t:#2f7a3c"><img src="assets/img/icons/mic.png" alt="" width="48" height="48"><span class="ticket__body"><strong>Call grader</strong><span>Sell a website to a busy baker, live on the phone.</span><em>VerbaScore</em></span><span class="ticket__stub" aria-hidden="true">Admit one</span></button></li>
+        <li><button class="ticket" type="button" data-game="distill" style="--t:#6a3fa0"><img src="assets/img/icons/flask.png" alt="" width="48" height="48"><span class="ticket__body"><strong>Distillery</strong><span>Catch the good data and bottle a small model.</span><em>LunarAI</em></span><span class="ticket__stub" aria-hidden="true">Admit one</span></button></li>
+        <li><button class="ticket" type="button" data-game="sortrace" style="--t:#a8341b"><img src="assets/img/icons/bars.png" alt="" width="48" height="48"><span class="ticket__body"><strong>Sort race</strong><span>Bet on the fastest sorting algorithm.</span><em>Sorting benchmark</em></span><span class="ticket__stub" aria-hidden="true">Admit one</span></button></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ The TV wall ============ -->
+  <section id="websites" class="section section--wings" aria-labelledby="websites-h" data-guide="Nine websites, all on air. The remote is in the next room.">
+    <div class="container tvteaser__grid">
+      <a class="crt" href="websites.html"><span class="sr-only">Open the TV wall with nine websites</span>
+        <span class="crt__screen"><img src="assets/img/sites/therapydent.webp" alt="" width="800" height="500" loading="lazy" data-teaser><canvas class="crt__noise" width="80" height="50"></canvas><span class="crt__osd" data-teaser-ch aria-hidden="true">CH 01</span></span>
+        <span class="crt__knobs" aria-hidden="true"><i></i><i></i><b></b></span>
+      </a>
+      <div>
+        <h2 id="websites-h" class="act act--light"><span class="act__num" aria-hidden="true">VI</span>Nine websites, one remote</h2>
+        <p class="section__lede">Since 2023 I've run a small web agency. A dental clinic that treats fear with meditation, a world-class conductor, a vet pharmacy, a private school, holiday homes in Spain and Lithuania, and more. They're all on air.</p>
+        <a class="btn btn--primary" href="websites.html"><img src="assets/img/icons/tv.png" alt="" width="24" height="24">Grab the remote</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Backstage ============ -->
+  <section id="side-quests" class="section section--paper" aria-labelledby="side-h" data-guide="Backstage. Mind the frying pan.">
+    <div class="container">
+      <h2 id="side-h" class="act"><span class="act__num" aria-hidden="true">VII</span>Backstage</h2>
+      <p class="section__lede">What I do when the curtain is down.</p>
+      <div class="backstage">
+        <article class="prop"><img src="assets/img/icons/pot.png" alt="" width="48" height="48"><h3>The kitchen</h3><p>I cook to decompress. Debugging and cooking are the same loop: taste, adjust, repeat. The difference is that you can't git revert a risotto.</p><button class="btn btn--small" type="button" data-cook>Stir the pot</button></article>
+        <article class="prop"><img src="assets/img/icons/ball.png" alt="" width="48" height="48"><h3>The pitch</h3><p>I like sports, both watching and playing. My penalty kicks turned out to be statistically predictable, so I built a goalkeeper that exploits that.</p><button class="btn btn--small" type="button" data-game="penalty">Take a penalty</button></article>
+        <article class="prop"><img src="assets/img/icons/film.png" alt="" width="48" height="48"><h3>Movie nights</h3><p>I've rewatched Harry Potter, The Hobbit and The Lord of the Rings more often than I've reread my lecture notes. That explains the wizard on stage.</p></article>
+        <article class="prop"><img src="assets/img/icons/gus.png" alt="" width="48" height="48"><h3>The burrow</h3><p>Gus is a hamster of few words and many sunflower seeds. He's around here somewhere. Try typing his name.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ The stage door ============ -->
+  <section id="contact" class="section stagedoor" aria-labelledby="contact-h" data-guide="Write me! Gus delivers the mail. He's fast, but tomatoes distract him.">
+    <div class="container stagedoor__grid">
+      <div class="stagedoor__door" aria-hidden="true"><span class="stagedoor__lamp"></span><span class="stagedoor__plate">Stage door</span><span class="stagedoor__knob"></span></div>
+      <div class="note paper">
+        <div class="stamp" aria-hidden="true"><img src="assets/img/icons/gus.png" alt="" width="52" height="52"></div>
+        <h2 id="contact-h">Leave a note at the stage door</h2>
+        <p>Research collaborations, machine-learning internships, or a website for your business: I'd love to hear about it. I reply faster than Gus finishes a tomato.</p>
+        <div class="note__email">
+          <a href="mailto:ciprian-minodor.mitoceanu@s.unibuc.ro">ciprian-minodor.mitoceanu@s.unibuc.ro</a>
+          <button class="btn btn--small" type="button" data-copy="ciprian-minodor.mitoceanu@s.unibuc.ro">Copy address</button>
+        </div>
+        <ul class="note__links">
+          <li><a class="btn" href="https://www.linkedin.com/in/ciprian-mitoceanu-187aaa22a/" target="_blank" rel="noopener">LinkedIn</a></li>
+          <li><a class="btn" href="https://github.com/ciprian-mx" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a class="btn btn--primary" href="resume/Resume_Mitoceanu_Ciprian_Minodor.pdf" target="_blank" rel="noopener"><img src="assets/img/icons/resume.png" alt="" width="24" height="24">Resume (PDF)</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="curtaincall" data-guide="That's the show. Throw a rose if you liked it.">
+  <div class="curtaincall__stage">
+    <canvas aria-hidden="true"></canvas>
+    <div class="valance" aria-hidden="true"></div>
+    <div class="curtaincall__drape curtaincall__drape--l velvet" aria-hidden="true"></div>
+    <div class="curtaincall__drape curtaincall__drape--r velvet" aria-hidden="true"></div>
+    <div class="curtaincall__title"><p>Curtain call</p><span class="curtaincall__count" aria-live="polite"><span data-roses>0</span> roses on stage</span></div>
+    <div class="curtaincall__ctrl">
+      <button class="btn btn--primary" type="button" data-applaud>Applaud</button>
+      <button class="btn btn--ghost" type="button" data-action="replay" title="Replay the intro">Encore</button>
+    </div>
+  </div>
+  <div class="credits">
+    <div class="container credits__grid">
+      <div>
+        <h2>Credits</h2>
+        <dl>
+          <div><dt>Written, directed and puppeteered by</dt><dd>Ciprian-Minodor Mitoceanu</dd></div>
+          <div><dt>Strings</dt><dd>Plain JavaScript, Verlet physics</dd></div>
+          <div><dt>Lighting</dt><dd>requestAnimationFrame</dd></div>
+          <div><dt>Set design</dt><dd>CSS and a lot of velvet</dd></div>
+          <div><dt>Rehearsal</dt><dd>100 epochs</dd></div>
+          <div><dt>Understudy</dt><dd>Gus</dd></div>
+        </dl>
+      </div>
+      <div>
+        <h2>After the show</h2>
+        <ul class="credits__links">
+          <li><a class="btn btn--small btn--ghost" href="mailto:ciprian-minodor.mitoceanu@s.unibuc.ro">Email</a></li>
+          <li><a class="btn btn--small btn--ghost" href="https://www.linkedin.com/in/ciprian-mitoceanu-187aaa22a/" target="_blank" rel="noopener">LinkedIn</a></li>
+          <li><a class="btn btn--small btn--ghost" href="https://github.com/ciprian-mx" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a class="btn btn--small btn--ghost" href="resume/Resume_Mitoceanu_Ciprian_Minodor.pdf" target="_blank" rel="noopener">Resume</a></li>
+        </ul>
+        <p class="credits__small"><button class="linkish" type="button" data-action="control-panel">Settings</button> &nbsp; <a href="#top">Back to the stage</a></p>
+        <p class="credits__small">© 2026 Ciprian-Minodor Mitoceanu. Every agent on this stage is on strings, and I hold the other end.</p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- The guide: a small marionette of me, hanging from the batten -->
+<div class="guide" aria-hidden="true">
+  <canvas class="guide__canvas"></canvas>
+  <div class="guide__bubble"></div>
+  <button class="guide__hit" type="button" tabindex="-1"></button>
+</div>
+
+<!-- Pixel mode: a walkable pixel valley, staged as a play within the play -->
+<div class="world" id="world" role="dialog" aria-modal="true" aria-label="The pixel play" aria-describedby="world-help">
+  <canvas class="px" aria-hidden="true"></canvas>
+  <div class="world__hud">
+    <p class="world__help" id="world-help">Walk with the arrow keys or A and D. Jump with Space. Press E at a door to go in. Esc takes you back.</p>
+    <button class="btn btn--small" type="button" data-world-exit>Leave the pixel play</button>
+  </div>
+  <p class="world__prompt" aria-live="polite"></p>
+  <div class="world__pad" aria-hidden="true">
+    <div class="group"><button type="button" data-k="left" aria-label="Walk left">&lt;</button><button type="button" data-k="right" aria-label="Walk right">&gt;</button></div>
+    <div class="group"><button type="button" data-k="jump" aria-label="Jump">Jump</button><button type="button" data-k="act" aria-label="Enter">E</button></div>
+  </div>
+</div>
+<div class="curtain-fx" aria-hidden="true"><div class="curtain-fx__l velvet"></div><div class="curtain-fx__r velvet"></div></div>
+</body>
+</html>
