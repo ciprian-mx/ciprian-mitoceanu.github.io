@@ -1,5 +1,7 @@
-/* Marionettes: jointed wooden puppets on strings (Verlet physics), their costumes, tricks and a tiny stage world.
-   Used by the hero stage, the journey walk, the curtain call and the guide. */
+/* Marionettes: paper cut-out puppets on strings. Each limb is a separate piece of construction paper joined to the
+   next with a brass split pin, the skeleton is simulated with Verlet physics, the eyes are googly eyes whose pupils
+   have their own physics, and the strings are thread that sags when slack and twangs when plucked.
+   Used by the stage, the journey walk, the curtain call, the guide and the headshot. */
 (function () {
   'use strict';
   const CST = window.CST;
@@ -16,15 +18,15 @@
     { id: 'haL', at: [-24, 8], to: 'haL', slack: 5 }, { id: 'haR', at: [24, 8], to: 'haR', slack: 5 },
     { id: 'knL', at: [-7, 4], to: 'knL', slack: 7 }, { id: 'knR', at: [7, 4], to: 'knR', slack: 7 }
   ];
-  const INK = '#1a110c', WOOD = '#9a6a3e', STRING = 'rgba(255,238,206,.5)';
+  const INK = '#2b2420';
 
   /* ---------------- Characters ---------------- */
   const LOOKS = {
-    ciprian: { skin: '#f2c8a6', cheek: '#e8907c', hair: '#4a2a1a', hairHi: '#6d4029', shirt: '#eef1f7', stripe: '#7c93c6', pants: '#2c3352', shoes: '#3b2416', eyes: '#2a1a12', headR: 12.5 },
-    wizard: { skin: '#f0c9aa', cheek: '#e59680', robe: '#2f4195', robeHi: '#4257b5', star: '#ffe08a', beard: '#ecebe6', shoes: '#4b2c1a', pants: '#2f4195', eyes: '#1a1a2a', headR: 12 },
-    chef: { skin: '#eebf9c', cheek: '#e38672', shirt: '#f6f3ec', pants: '#3a3a3a', check: '#d8d4cc', scarf: '#c8323a', shoes: '#262222', hair: '#7a4b2a', eyes: '#2a1a12', headR: 12.5 },
-    footballer: { skin: '#e7b892', cheek: '#dc8670', shirt: '#f5c518', trim: '#1f3f8f', pants: '#1f3f8f', socks: '#f5c518', shoes: '#151515', hair: '#2b1a10', eyes: '#1d140e', headR: 12.5 },
-    bot: { metal: '#a3acbd', metalHi: '#c9d0dc', metalLo: '#5f6678', screen: '#11292e', led: '#79ffb4', pants: '#7d8597', shoes: '#4a5060', headR: 13 }
+    ciprian: { skin: '#f3c9a5', cheek: '#ee8a82', hair: '#4b2c1c', hairHi: '#8b5a37', shirt: '#fbf6ea', stripe: '#5d7fcc', pants: '#2f3a6e', shoes: '#4a2c1c', headR: 12.5 },
+    wizard: { skin: '#f1caa8', cheek: '#ef9988', robe: '#3d56b0', robeHi: '#5671cc', star: '#f6c445', beard: '#fdfcf8', shoes: '#5a3420', pants: '#33489a', headR: 12 },
+    chef: { skin: '#f0c29e', cheek: '#ee8a82', shirt: '#fbf6ea', pants: '#a7a9b4', check: '#3a3d48', scarf: '#d8483e', shoes: '#2b2420', hair: '#7a4b2a', mous: '#5a3420', headR: 12.5 },
+    footballer: { skin: '#e9b993', cheek: '#e88d78', shirt: '#f6c445', trim: '#2c55b0', pants: '#2c55b0', socks: '#f6c445', shoes: '#2b2420', hair: '#2b1a10', headR: 12.5 },
+    bot: { box: '#c9a06e', boxLo: '#9c7346', panel: '#9fd3d6', straw: '#fbf6ea', stripe: '#d8483e', screen: '#1d2453', pompom: '#f6c445', pipe: '#d8483e', shoes: '#d8483e', skin: '#c7ccd6', headR: 13 }
   };
 
   /* ---------------- Utilities ---------------- */
@@ -199,213 +201,364 @@
     }
   };
 
-  /* ---------------- Drawing ---------------- */
-  function line(x, a, b) { x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke(); }
-  function chain(x, pts, w, col, u) {
-    x.lineCap = 'round'; x.lineJoin = 'round';
-    x.strokeStyle = INK; x.lineWidth = (w + 2.4) * u; x.beginPath(); x.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i].x, pts[i].y); x.stroke();
-    x.strokeStyle = col; x.lineWidth = w * u; x.beginPath(); x.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i].x, pts[i].y); x.stroke();
-  }
-  function joint(x, p, u, r) { x.fillStyle = WOOD; x.beginPath(); x.arc(p.x, p.y, (r || 2.1) * u, 0, 7); x.fill(); x.strokeStyle = INK; x.lineWidth = 0.9 * u; x.stroke(); }
-  function dot(x, cx, cy, r, col, outline, u) { x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); if (outline) { x.strokeStyle = INK; x.lineWidth = 1.2 * u; x.stroke(); } }
-  function poly(x, pts, fill, u, stroke) {
-    x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]); x.closePath();
-    x.fillStyle = fill; x.fill(); if (stroke !== false) { x.strokeStyle = INK; x.lineWidth = 1.3 * u; x.lineJoin = 'round'; x.stroke(); }
-  }
-  function torsoPts(P, u, flare) {
-    const f = flare || 0;
-    return [[P.shL.x - 1.5 * u, P.shL.y - 1 * u], [P.neck.x, P.neck.y - 1.5 * u], [P.shR.x + 1.5 * u, P.shR.y - 1 * u], [P.hpR.x + (2 + f) * u, P.hpR.y + 3 * u], [P.hpL.x - (2 + f) * u, P.hpL.y + 3 * u]];
+  /* ---------------- Paper costumes ----------------
+     Every piece is drawn once (per size and pixel ratio) into a small sprite with its own soft shadow and a plain
+     paper back, then stamped onto the stage each frame. That keeps five puppets cheap enough for sixty frames. */
+  const Pp = CST.paper, PC = Pp.C;
+  const LEN = {};
+  [['shL', 'elL'], ['elL', 'haL'], ['hpL', 'knL'], ['knL', 'ftL']].forEach(([a, b]) => { LEN[a + b] = hyp(BONES[a][0] - BONES[b][0], BONES[a][1] - BONES[b][1]); });
+  const DIM = { bot: { ua: 2.2, fa: 2.1, th: 2.5, sh: 2.4 }, wizard: { ua: 4.2, fa: 4.4, th: 4.2, sh: 3.7 }, any: { ua: 3.4, fa: 3.0, th: 4.4, sh: 3.8 } };
+
+  function backOf(c) {
+    const b = Pp.canvas(c.width, c.height), x = b.getContext('2d');
+    x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-atop';
+    x.fillStyle = '#eadfc6'; x.fillRect(0, 0, b.width, b.height);
+    x.globalAlpha = 0.9; x.fillStyle = Pp.grain(x); x.fillRect(0, 0, b.width, b.height); x.globalAlpha = 1;
+    x.fillStyle = 'rgba(120,90,60,.12)'; for (let i = 0; i < 3; i++) x.fillRect(b.width * (0.2 + i * 0.25), 0, Math.max(1, b.width * 0.06), b.height); // dried glue streaks
+    return b;
   }
 
-  Puppet.prototype.draw = function (x, opt) {
-    const P = this.pts, u = this.u, L = this.look, kind = this.kind;
-    opt = opt || {};
-    // strings first (behind)
-    if (opt.strings !== false) {
-      x.save(); x.strokeStyle = opt.stringColor || STRING; x.lineWidth = Math.max(1, 0.45 * u);
-      this.strings.forEach(s => { x.beginPath(); x.moveTo(s.ax, s.ay); x.lineTo(s.to.x, s.to.y); x.stroke(); });
-      x.restore();
+  function kit(p, px) {
+    const u = p.u, k = u * px, L = p.look, kind = p.kind, sd = 1 + (Math.floor(p.seed * 7919) % 997);
+    const D = DIM[kind] || DIM.any, K = { u, px };
+    function mk(x0, y0, x1, y1, draw, noShadow) {
+      const pad = 4, c = Pp.canvas((x1 - x0) * k + pad * 2, (y1 - y0) * k + pad * 2), x = c.getContext('2d');
+      x.translate(pad - x0 * k, pad - y0 * k); x.scale(k, k); x.lineCap = 'round'; x.lineJoin = 'round';
+      draw(x);
+      const spr = { c, ax: (pad - x0 * k) / px, ay: (pad - y0 * k) / px };
+      if (!noShadow) spr.sh = Pp.shadowOf(c, Math.max(1.5, 1.5 * k), 0.5);
+      spr.back = backOf(c);
+      return spr;
     }
-    x.save();
-    const cx = (P.hpL.x + P.hpR.x) / 2;
-    if (this.spin !== 1) { x.translate(cx, 0); x.scale(this.spin || 0.001, 1); x.translate(-cx, 0); }
-    const back = this.spin < 0;
-    // legs
-    const legCol = L.pants || '#333';
-    if (kind === 'footballer') {
-      chain(x, [P.hpL, P.knL], 9, L.skin, u); chain(x, [P.hpR, P.knR], 9, L.skin, u);
-      chain(x, [P.knL, P.ftL], 8, L.socks, u); chain(x, [P.knR, P.ftR], 8, L.socks, u);
-    } else if (kind === 'bot') {
-      chain(x, [P.hpL, P.knL, P.ftL], 7, L.metalLo, u); chain(x, [P.hpR, P.knR, P.ftR], 7, L.metalLo, u);
-    } else { chain(x, [P.hpL, P.knL, P.ftL], 9, legCol, u); chain(x, [P.hpR, P.knR, P.ftR], 9, legCol, u); }
-    if (kind === 'chef') { x.save(); x.strokeStyle = L.check; x.lineWidth = 1.2 * u; x.setLineDash([2 * u, 2.4 * u]); line(x, P.hpL, P.ftL); line(x, P.hpR, P.ftR); x.restore(); }
-    joint(x, P.knL, u); joint(x, P.knR, u);
-    // shoes
-    [['ftL', 'knL'], ['ftR', 'knR']].forEach(([f, k]) => {
-      const a = P[f], dir = (this.facing || 1) * (f === 'ftL' ? -1 : 1) * 0.4 + (this.facing || 0) * 0.6;
-      x.fillStyle = L.shoes; x.beginPath(); x.ellipse(a.x + dir * 2.5 * u, a.y + 1 * u, 6.2 * u, 3.6 * u, 0, 0, 7); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.2 * u; x.stroke();
+    const cut = (pts, s, amp) => Pp.cut(pts, { amp: amp || 0.26, step: 2.2, seed: sd + (s || 0), nick: 0.04 });
+    const fill = (x, pts, col, o) => Pp.piece(x, pts, col, Object.assign({ grain: 0.6, edgeW: 0.9, edge: 0.4 }, o || {}));
+    const glued = (x, pts, col) => fill(x, pts, col, { shadow: { x: 0.6 * px, y: 0.9 * px, blur: 1.6 * px, a: 0.38 } });
+    const crayon = (x, pts, col, w, s, a) => Pp.crayon(x, pts, col, w, { seed: sd + (s || 0), alpha: a || 0.85, passes: 1 });
+    const marker = (x, pts, col, w) => Pp.marker(x, pts, col, w);
+    const star = (x, cx, cy, r, col, s) => { const pts = []; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); } glued(x, cut(pts, s, 0.12), col); };
+    function limb(len, r0, r1, col, deco, s) {
+      const R = Math.max(r0, r1) + 1.2;
+      return mk(-r0 - 1.2, -R, len + r1 + 1.2, R, x => {
+        const pts = Pp.capsule(len, r0, r1, { amp: 0.22, step: 2, seed: sd + (s || 0) });
+        fill(x, pts, col);
+        if (deco) { x.save(); Pp.trace(x, pts); x.clip(); deco(x, len, r0, r1); x.restore(); }
+      });
+    }
+    const stripesAlong = (col, n, gap) => (x, len, r0) => { for (let i = -n; i <= n; i++) crayon(x, [[-r0, i * gap], [len * 0.5, i * gap + 0.2], [len + r0, i * gap]], col, 0.75, i + 9, 0.75); };
+    const strawDeco = (x, len) => { for (let t = -3; t < len + 3; t += 3.2) crayon(x, [[t, -4], [t + 3, 4]], L.stripe, 1.1, t, 0.9); };
+
+    /* ---- limbs ---- */
+    const arm = kind === 'bot' ? L.straw : kind === 'wizard' ? L.robeHi : L.shirt;
+    const armDeco = kind === 'ciprian' ? stripesAlong(L.stripe, 1, 1.35) : kind === 'bot' ? strawDeco : kind === 'wizard' ? (x, len) => { star(x, len * 0.55, 0.4, 1.4, L.star, 3); } : null;
+    K.ua = limb(LEN.shLelL, D.ua, D.ua * 0.92, arm, armDeco, 1);
+    const fore = kind === 'footballer' ? L.skin : arm;
+    K.fa = limb(LEN.elLhaL, D.fa, D.fa * (kind === 'wizard' ? 1.15 : 0.9), fore, kind === 'footballer' ? null : armDeco, 2);
+    const thigh = kind === 'footballer' ? L.skin : kind === 'bot' ? L.straw : L.pants;
+    const legDeco = kind === 'chef' ? (x, len, r0) => { for (let t = -r0; t < len + r0; t += 2.6) crayon(x, [[t, -5], [t, 5]], L.check, 0.5, t, 0.55); for (let yy = -4; yy <= 4; yy += 2.6) crayon(x, [[-r0, yy], [len + r0, yy]], L.check, 0.5, yy + 30, 0.55); }
+      : kind === 'bot' ? strawDeco : (x, len) => crayon(x, [[1, 1.2], [len - 1, 0.9]], 'rgba(0,0,0,.25)', 0.5, 4, 0.5);
+    K.th = limb(LEN.hpLknL, D.th, D.th * 0.92, thigh, legDeco, 3);
+    const shin = kind === 'footballer' ? L.socks : kind === 'bot' ? L.straw : L.pants;
+    const shinDeco = kind === 'footballer' ? (x) => { crayon(x, [[1.2, -4], [1.2, 4]], L.trim, 1.3, 5); crayon(x, [[3.6, -4], [3.6, 4]], L.trim, 1.3, 6); } : legDeco;
+    K.sh = limb(LEN.knLftL, D.sh, D.sh * 0.9, shin, shinDeco, 4);
+    /* ---- hands and shoes ---- */
+    const hand = kind === 'bot' ? PC.gray : L.skin;
+    K.hand = mk(-4.4, -4.4, 4.4, 4.4, x => { fill(x, cut(Pp.oval(0, 0, kind === 'bot' ? 2.6 : 3.4, kind === 'bot' ? 2.6 : 3.1, { step: 1.4, amp: 0.15, seed: sd + 5 }), 5), hand); if (kind === 'bot') marker(x, Pp.oval(0, 0, 1.4, 1.4, { amp: 0 }), 'rgba(0,0,0,.35)', 0.4, true); });
+    K.shoe = mk(-4, -4.2, 8.8, 4.2, x => {
+      if (kind === 'bot') { fill(x, cut(Pp.oval(1.8, 0.6, 4.6, 2.6, { step: 1.5, amp: 0.15, seed: sd + 6 }), 6), L.shoes); marker(x, [[-1.6, -0.2], [5.2, -0.2]], 'rgba(255,255,255,.55)', 0.5); return; }
+      fill(x, cut([[-3.2, -2.6], [2.4, -3.2], [5.6, -1.2], [7.6, 1.2], [7.4, 3.2], [-3.4, 3.4]], 6), L.shoes);
+      if (kind === 'footballer') { marker(x, [[-1, 3.4], [-1, 4.4]], '#fbf6ea', 0.6); marker(x, [[2, 3.4], [2, 4.4]], '#fbf6ea', 0.6); marker(x, [[5, 3.2], [5, 4.2]], '#fbf6ea', 0.6); }
+      crayon(x, [[0, -1.6], [3, -2.2]], 'rgba(255,255,255,.5)', 0.6, 7, 0.6);
     });
-    // robe (wizard) hangs over the legs
-    if (kind === 'wizard') {
-      const hem = Math.max(P.knL.y, P.knR.y) + 9 * u;
-      poly(x, [[P.shL.x - 2 * u, P.shL.y], [P.neck.x, P.neck.y - 1 * u], [P.shR.x + 2 * u, P.shR.y], [P.knR.x + 9 * u, hem], [(P.knL.x + P.knR.x) / 2, hem + 2 * u], [P.knL.x - 9 * u, hem]], L.robe, u);
-      x.fillStyle = L.star; [[-4, -36], [5, -24], [-6, -12], [6, 2], [-2, 10]].forEach(([sx, sy], i) => { const px = cx + sx * u, py = (P.hpL.y + P.hpR.y) / 2 + sy * u; x.beginPath(); for (let k = 0; k < 10; k++) { const r = (k % 2 ? 0.9 : 2.2) * u, a = k * Math.PI / 5 - Math.PI / 2; x.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r); } x.fill(); });
-      x.strokeStyle = L.star; x.lineWidth = 1.6 * u; line(x, { x: P.knL.x - 9 * u, y: hem }, { x: P.knR.x + 9 * u, y: hem });
-    }
-    // torso
-    if (kind === 'bot') {
-      const t = torsoPts(P, u, -1); poly(x, t, L.metal, u);
-      dot(x, cx, (P.shL.y + P.hpL.y) / 2, 4 * u, L.metalHi, true, u);
-      x.strokeStyle = '#e24c4c'; x.lineWidth = 1.2 * u; line(x, { x: cx, y: (P.shL.y + P.hpL.y) / 2 }, { x: cx + 2.6 * u * Math.cos(this.now * 3), y: (P.shL.y + P.hpL.y) / 2 + 2.6 * u * Math.sin(this.now * 3) });
-    } else if (kind !== 'wizard') {
-      const t = torsoPts(P, u); poly(x, t, L.shirt, u);
-      if (kind === 'ciprian') { // striped shirt, like the photo
-        x.save(); x.beginPath(); x.moveTo(t[0][0], t[0][1]); t.forEach(q => x.lineTo(q[0], q[1])); x.closePath(); x.clip();
-        x.strokeStyle = L.stripe; x.lineWidth = 1.4 * u;
-        let vx = cx - P.neck.x, vy = (P.hpL.y + P.hpR.y) / 2 - P.neck.y; const vl = hyp(vx, vy) || 1; vx /= vl; vy /= vl;
-        for (let i = -6; i <= 6; i++) { const ox = P.neck.x - vy * i * 3.4 * u, oy = P.neck.y + vx * i * 3.4 * u; x.beginPath(); x.moveTo(ox - vx * 12 * u, oy - vy * 12 * u); x.lineTo(ox + vx * 64 * u, oy + vy * 64 * u); x.stroke(); }
-        x.restore(); poly(x, t, 'rgba(0,0,0,0)', u);
-        x.fillStyle = L.shirt; x.strokeStyle = INK; x.lineWidth = 1.1 * u; // collar
-        [[-1, P.shL], [1, P.shR]].forEach(([s]) => { x.beginPath(); x.moveTo(P.neck.x, P.neck.y + 4 * u); x.lineTo(P.neck.x + s * 5.5 * u, P.neck.y - 1.5 * u); x.lineTo(P.neck.x + s * 1.5 * u, P.neck.y - 1.5 * u); x.closePath(); x.fill(); x.stroke(); });
+
+    /* ---- torso (anchored at the pelvis, neck straight up at y = -49) ---- */
+    K.torso = (function () {
+      if (kind === 'wizard') return mk(-19, -54, 19, 28, x => {
+        const robe = cut([[-13.5, -48.5], [-4.5, -52.5], [4.5, -52.5], [13.5, -48.5], [18, 26], [6, 27.5], [-6, 27], [-18, 25.5]], 10, 0.35);
+        fill(x, robe, L.robe);
+        crayon(x, [[-17, 24.5], [-12, 22.5], [-6, 25], [0, 22.6], [6, 25], [12, 22.6], [17, 24.6]], L.star, 1.4, 11);
+        [[-6, -30, 2.4], [6, -14, 2.1], [-8, 4, 2.6], [8, 14, 2], [-1, 18, 1.7], [4, -38, 1.6]].forEach(([sx, sy, r], i) => star(x, sx, sy, r, L.star, 12 + i));
+        glued(x, cut([[-4, -52.5], [0, -46], [4, -52.5]], 19, 0.1), PC.cream);
+      });
+      if (kind === 'bot') return mk(-13, -53, 13, 4, x => {
+        const box = cut([[-11, -50], [11, -50], [10.5, 1.5], [-10.5, 1.5]], 10, 0.2);
+        fill(x, box, L.box, { grain: 0.8 });
+        for (let i = -9; i <= 9; i += 2.2) crayon(x, [[i, -49.5], [i + 0.3, 1]], 'rgba(120,80,40,.22)', 0.4, i + 40, 0.5);
+        glued(x, cut([[-7.5, -44], [7.5, -44], [7.5, -27], [-7.5, -27]], 11, 0.15), L.panel);
+        [[-4, -39, '#d8483e'], [0, -39, '#f6c445'], [4, -39, '#5aa858']].forEach(([bx, by, c], i) => fill(x, Pp.oval(bx, by, 1.4, 1.4, { amp: 0.05, seed: i + 3 }), c, { grain: 0 }));
+        marker(x, [[-5.5, -32], [-2.5, -34], [0.5, -31], [3.5, -33.5], [5.5, -31.5]], '#2b2420', 0.5);
+        const heart = []; for (let i = 0; i < 24; i++) { const t = i / 24 * Math.PI * 2; heart.push([Math.pow(Math.sin(t), 3) * 3.4, -18 - (3.25 * Math.cos(t) - 1.25 * Math.cos(2 * t) - 0.5 * Math.cos(3 * t) - 0.25 * Math.cos(4 * t)) * 1.05]); }
+        glued(x, heart, PC.red);
+        Pp.tape(x, -8, -50, 7, 2.6, -0.3, sd + 2); Pp.tape(x, 8.5, -50, 7, 2.6, 0.25, sd + 3);
+      });
+      const shirt = kind === 'chef' ? L.shirt : L.shirt;
+      return mk(-15, -54, 15, kind === 'footballer' ? 11 : 4, x => {
+        const body = cut([[-13.2, -47.6], [-5, -51.6], [5, -51.6], [13.2, -47.6], [9.8, 2], [-9.8, 2]], 10, 0.3);
+        fill(x, body, shirt);
+        if (kind === 'ciprian') {
+          x.save(); Pp.trace(x, body); x.clip();
+          for (let i = -12; i <= 12; i += 2.7) crayon(x, [[i, -54], [i - 0.4, -20], [i * 0.78, 4]], L.stripe, 0.85, i + 50, 0.78);
+          x.restore();
+          marker(x, [[0, -46], [0.2, 0.5]], 'rgba(43,36,32,.35)', 0.4);
+          [-38, -28, -18, -8].forEach(y => fill(x, Pp.oval(1.2, y, 0.7, 0.7, { amp: 0 }), '#e9e2d0', { grain: 0, edge: 0 }));
+          glued(x, cut([[-0.5, -51.5], [-7, -49.8], [-4.2, -44.5]], 21, 0.12), PC.paper); glued(x, cut([[0.5, -51.5], [7, -49.8], [4.2, -44.5]], 22, 0.12), PC.paper);
+        }
+        if (kind === 'chef') {
+          [-1, 1].forEach(sg => [0, 1, 2, 3].forEach(i => fill(x, Pp.oval(sg * 3.4, -40 + i * 8, 0.95, 0.95, { amp: 0 }), INK, { grain: 0, edge: 0 })));
+          crayon(x, [[-8, -18], [-2, -18]], 'rgba(43,36,32,.4)', 0.5, 23);
+          glued(x, cut([[-6.5, -51], [6.5, -51], [1.5, -41], [-1.5, -41]], 24, 0.15), L.scarf);
+          glued(x, cut([[1, -43], [4, -37], [-0.5, -38.5]], 25, 0.1), L.scarf);
+        }
+        if (kind === 'footballer') {
+          marker(x, [[-5, -51], [0, -44.5], [5, -51]], L.trim, 1.5);
+          x.save(); x.fillStyle = L.trim; x.font = '800 11px Sniglet, Mali, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.globalAlpha = 0.92; x.fillText('10', 0, -24); x.restore();
+          crayon(x, [[-12.5, -46], [-9.5, -45]], L.trim, 1.1, 26);
+          crayon(x, [[12.5, -46], [9.5, -45]], L.trim, 1.1, 27);
+          glued(x, cut([[-10.5, -3], [10.5, -3], [11.5, 9.5], [1.2, 10], [0, 4], [-1.2, 10], [-11.5, 9.5]], 28, 0.2), L.pants);
+          crayon(x, [[-10.5, 8.6], [-2, 8.8]], PC.paper, 0.6, 29, 0.6);
+        }
+      });
+    })();
+
+    /* ---- head (anchored at its centre, chin down) ---- */
+    const R = L.headR;
+    K.head = mk(-R * 1.6, -R * 3.2, R * 1.6, R * 2.6, x => {
+      const skin = kind === 'bot' ? L.box : L.skin;
+      if (kind !== 'bot') fill(x, cut([[-2.6, R * 0.5], [2.6, R * 0.5], [2.8, R * 0.62 + 6], [-2.8, R * 0.62 + 6]], 30, 0.1), L.skin);
+      if (kind === 'bot') {
+        fill(x, cut([[-2, R * 0.6], [2, R * 0.6], [2, R * 0.6 + 6], [-2, R * 0.6 + 6]], 31, 0.1), L.straw);
+        crayon(x, [[0, -R * 0.85], [0.8, -R * 1.2], [-0.6, -R * 1.45], [0.4, -R * 1.7]], L.pipe, 1.5, 32, 0.95);
+        const pom = []; for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2, r = 2.6 + (i % 2) * 0.7; pom.push([Math.cos(a) * r, -R * 1.92 + Math.sin(a) * r]); }
+        glued(x, pom, L.pompom);
+        fill(x, cut([[-R, -R * 0.86], [R, -R * 0.86], [R * 0.96, R * 0.82], [-R * 0.96, R * 0.82]], 33, 0.2), skin, { grain: 0.8 });
+        glued(x, cut([[-R * 0.74, -R * 0.56], [R * 0.74, -R * 0.56], [R * 0.74, R * 0.5], [-R * 0.74, R * 0.5]], 34, 0.15), L.screen);
+        Pp.tape(x, -R * 0.9, -R * 0.82, 5, 2, -0.6, sd + 9);
+        return;
       }
-      if (kind === 'chef') { x.fillStyle = INK; [-1, 1].forEach(s => [0, 1, 2].forEach(i => dot(x, cx + s * 3.2 * u, P.neck.y + (7 + i * 7) * u, 0.9 * u, INK))); poly(x, [[P.neck.x - 6 * u, P.neck.y - 1 * u], [P.neck.x + 6 * u, P.neck.y - 1 * u], [P.neck.x + 2 * u, P.neck.y + 6 * u], [P.neck.x - 2 * u, P.neck.y + 6 * u]], L.scarf, u); }
+      const face = Pp.oval(0, 0, R, R * 1.04, { step: 1.6, amp: 0.2, seed: sd + 35 });
+      if (kind === 'ciprian' || kind === 'chef' || kind === 'footballer') { [-1, 1].forEach(sg => glued(x, Pp.oval(sg * R * 0.98, R * 0.08, R * 0.2, R * 0.28, { amp: 0.05, seed: sd + 36 }), skin)); }
+      fill(x, face, skin);
+      Pp.scribble(x, -R * 0.55, R * 0.32, R * 0.2, R * 0.13, L.cheek, { seed: sd + 37, alpha: 0.55 });
+      Pp.scribble(x, R * 0.55, R * 0.32, R * 0.2, R * 0.13, L.cheek, { seed: sd + 38, alpha: 0.55 });
+      if (kind === 'ciprian') {
+        const quiff = cut([[-R * 1.04, -R * 0.02], [-R * 1.12, -R * 0.6], [-R * 0.7, -R * 1.08], [-R * 0.1, -R * 1.22], [R * 0.5, -R * 1.5], [R * 0.95, -R * 1.18], [R * 1.12, -R * 0.62], [R * 1.0, -R * 0.12], [R * 0.72, -R * 0.52], [R * 0.2, -R * 0.6], [-R * 0.42, -R * 0.62], [-R * 0.82, -R * 0.12]], 40, 0.3);
+        glued(x, quiff, L.hair);
+        for (let i = 0; i < 4; i++) crayon(x, [[-R * 0.55 + i * R * 0.32, -R * 0.75], [-R * 0.2 + i * R * 0.34, -R * 1.12], [R * 0.2 + i * R * 0.28, -R * 1.28]], L.hairHi, 0.7, 41 + i, 0.7);
+        marker(x, [[-R * 0.62, -R * 0.42], [-R * 0.22, -R * 0.48]], L.hair, 0.9); marker(x, [[R * 0.22, -R * 0.48], [R * 0.62, -R * 0.42]], L.hair, 0.9);
+      }
+      if (kind === 'chef') {
+        [-1, 1].forEach(sg => glued(x, cut([[sg * R * 0.98, -R * 0.55], [sg * R * 0.62, -R * 0.75], [sg * R * 0.7, -R * 0.1], [sg * R * 1.02, -R * 0.05]], 42, 0.1), L.hair));
+        const puff = []; for (let i = 0; i <= 28; i++) { const t = i / 28, a = Math.PI + t * Math.PI, r = R * (0.95 + 0.2 * Math.abs(Math.sin(t * Math.PI * 3))); puff.push([Math.cos(a) * r * 1.02, -R * 1.42 + Math.sin(a) * r * 0.82]); }
+        puff.push([R * 0.78, -R * 0.62], [-R * 0.78, -R * 0.62]);
+        glued(x, cut(puff, 43, 0.22), PC.paper);
+        glued(x, cut([[-R * 0.82, -R * 0.98], [R * 0.82, -R * 0.98], [R * 0.82, -R * 0.62], [-R * 0.82, -R * 0.62]], 44, 0.12), PC.cream);
+        const m = []; for (let i = 0; i <= 16; i++) { const t = i / 16, a = (t - 0.5) * 2; m.push([a * R * 0.66, R * 0.24 + Math.abs(a) * -R * 0.12 + Math.sin(t * Math.PI) * R * 0.05]); }
+        for (let i = 16; i >= 0; i--) { const t = i / 16, a = (t - 0.5) * 2; m.push([a * R * 0.66, R * 0.36 - Math.sin(t * Math.PI) * R * 0.02 + Math.abs(a) * -R * 0.22]); }
+        glued(x, m, L.mous);
+      }
       if (kind === 'footballer') {
-        x.strokeStyle = L.trim; x.lineWidth = 2 * u; line(x, { x: P.shL.x, y: P.shL.y + 1 * u }, { x: P.neck.x, y: P.neck.y + 3 * u }); line(x, { x: P.shR.x, y: P.shR.y + 1 * u }, { x: P.neck.x, y: P.neck.y + 3 * u });
-        x.fillStyle = L.trim; x.font = `700 ${11 * u}px Alegreya, Georgia, serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; if (!back) x.fillText('10', cx, (P.shL.y + P.hpL.y) / 2 + 1 * u);
-        poly(x, [[P.hpL.x - 3 * u, P.hpL.y - 1 * u], [P.hpR.x + 3 * u, P.hpR.y - 1 * u], [P.hpR.x + 4 * u, P.hpR.y + 8 * u], [P.hpL.x - 4 * u, P.hpL.y + 8 * u]], L.pants, u);
+        const hair = cut([[-R * 1.02, -R * 0.1], [-R * 0.92, -R * 0.75], [-R * 0.3, -R * 1.1], [R * 0.4, -R * 1.08], [R * 0.95, -R * 0.7], [R * 1.03, -R * 0.12], [R * 0.6, -R * 0.55], [-R * 0.5, -R * 0.62]], 45, 0.3);
+        glued(x, hair, L.hair);
+        glued(x, cut([[-R * 1.02, -R * 0.62], [-R * 0.2, -R * 0.86], [R * 0.6, -R * 0.82], [R * 1.04, -R * 0.56], [R * 1.02, -R * 0.32], [R * 0.4, -R * 0.55], [-R * 0.4, -R * 0.6], [-R * 1.04, -R * 0.36]], 46, 0.12), PC.paper);
       }
-    }
-    // arms (upper + fore), with costume sleeves
-    const sleeve = kind === 'wizard' ? L.robeHi : kind === 'bot' ? L.metalLo : kind === 'ciprian' ? L.shirt : L.shirt;
-    chain(x, [P.shL, P.elL, P.haL], kind === 'bot' ? 5.5 : 6.6, sleeve, u); chain(x, [P.shR, P.elR, P.haR], kind === 'bot' ? 5.5 : 6.6, sleeve, u);
-    if (kind === 'ciprian') { x.save(); x.strokeStyle = L.stripe; x.lineWidth = 1 * u; x.setLineDash([1.2 * u, 2.2 * u]); line(x, P.shL, P.elL); line(x, P.shR, P.elR); line(x, P.elL, P.haL); line(x, P.elR, P.haR); x.restore(); }
-    joint(x, P.elL, u, 1.7); joint(x, P.elR, u, 1.7);
-    const hand = kind === 'bot' ? L.metalHi : L.skin;
-    dot(x, P.haL.x, P.haL.y, 3.4 * u, hand, true, u); dot(x, P.haR.x, P.haR.y, 3.4 * u, hand, true, u);
-    // held props
+      if (kind === 'wizard') {
+        const beard = [];
+        for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, r = 2.2 + ((i * 7) % 5) * 0.35; const bx = Math.sin(i * 2.3) * R * 0.55, by = R * 0.55 + Math.abs(Math.cos(i * 1.7)) * R * 1.2; beard.push([bx + Math.cos(a) * r, by + Math.sin(a) * r]); }
+        x.save(); x.shadowColor = 'rgba(40,30,30,.3)'; x.shadowBlur = 2 * px; x.shadowOffsetY = 0.8 * px;
+        for (let i = 0; i < 26; i++) { const bx = Math.sin(i * 2.3) * R * 0.62, by = R * 0.42 + Math.abs(Math.cos(i * 1.7)) * R * (1.25 - Math.abs(bx) / R * 0.5); x.fillStyle = i % 3 ? L.beard : '#ecebe4'; x.beginPath(); x.arc(bx, by, R * (0.26 + ((i * 5) % 4) * 0.04), 0, 7); x.fill(); }
+        x.restore();
+        x.fillStyle = Pp.grain(x); x.globalAlpha = 0.5; x.beginPath(); x.arc(0, R, R * 0.9, 0, 7); x.fill(); x.globalAlpha = 1;
+        void beard;
+        glued(x, Pp.oval(0, -R * 0.62, R * 1.5, R * 0.34, { step: 1.8, amp: 0.15, seed: sd + 47 }), L.robe);
+        const cone = cut([[-R * 0.86, -R * 0.7], [-R * 0.42, -R * 1.6], [R * 0.05, -R * 2.5], [R * 0.55, -R * 2.95], [R * 0.9, -R * 2.8], [R * 0.32, -R * 2.3], [R * 0.6, -R * 1.5], [R * 0.86, -R * 0.7]], 48, 0.25);
+        glued(x, cone, L.robe);
+        glued(x, cut([[-R * 0.82, -R * 0.98], [R * 0.82, -R * 0.98], [R * 0.84, -R * 0.74], [-R * 0.84, -R * 0.74]], 49, 0.1), L.star);
+        star(x, R * 0.1, -R * 1.6, R * 0.24, L.star, 50); star(x, -R * 0.25, -R * 2.05, R * 0.14, PC.paper, 51);
+        marker(x, [[-R * 0.66, -R * 0.4], [-R * 0.2, -R * 0.5]], '#fdfcf8', 1.3); marker(x, [[R * 0.2, -R * 0.5], [R * 0.66, -R * 0.4]], '#fdfcf8', 1.3);
+      }
+    });
+    K.eyeR = kind === 'bot' ? R * 0.26 : R * 0.3;
+    K.eyeY = kind === 'bot' ? -R * 0.12 : -R * 0.1;
+    K.eyeX = kind === 'bot' ? R * 0.36 : R * 0.4;
+    return K;
+  }
+
+  /* ---------------- Drawing a puppet ---------------- */
+  Puppet.prototype.drawStrings = function (x, opt) {
+    const u = this.u, now = this.now || 0, col = opt.stringColor || PC.thread;
+    this.strings.forEach(s => {
+      const p = s.to, d = hyp(p.x - s.ax, p.y - s.ay), slack = Math.max(0, s.len - d);
+      const sag = Math.min(30 * u, Math.sqrt(slack * s.len) * 0.45);
+      let wig = 0;
+      if (s.vib) { const t = now - s.vib.t0; if (t > 1.4 || t < 0) s.vib = null; else wig = s.vib.a * Math.exp(-t * 3.6) * Math.sin(t * 52); }
+      Pp.thread(x, s.ax, s.ay, p.x, p.y, { sag, wiggle: wig, w: Math.max(0.7, 0.38 * u), col });
+    });
+  };
+  /* twang the string nearest (x, y); returns true if one was close enough */
+  Puppet.prototype.pluck = function (x, y) {
+    let best = null, bd = 7 + this.u * 2;
+    this.strings.forEach(s => {
+      const p = s.to, vx = p.x - s.ax, vy = p.y - s.ay, l2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - s.ax) * vx + (y - s.ay) * vy) / l2));
+      const d = hyp(x - (s.ax + vx * t), y - (s.ay + vy * t)); if (d < bd && t > 0.04 && t < 0.97) { bd = d; best = s; }
+    });
+    if (!best) return false;
+    best.vib = { t0: this.now || 0, a: (5 + Math.random() * 3) * this.u * 0.6 };
+    const q = best.to; q.px -= (Math.random() - 0.5) * 6 * this.u; q.py += 3 * this.u;
+    return true;
+  };
+
+  Puppet.prototype.draw = function (x, opt) {
+    opt = opt || {};
+    const P = this.pts, u = this.u, L = this.look, kind = this.kind, px = opt.px || Pp.sc(x);
+    if (!this.kit || this.kit.u !== u || this.kit.px !== px) this.kit = kit(this, px);
+    const K = this.kit, now = this.now || 0;
+    if (opt.strings !== false) this.drawStrings(x, opt);
+    const back = this.spin < 0, sx = this.spin === 1 ? 1 : (Math.sign(this.spin || 1) * Math.max(0.06, Math.abs(this.spin)));
+    const cx = (P.hpL.x + P.hpR.x) / 2;
+    const so = opt.shadow || { x: 1.1 * u, y: 1.7 * u }, atop = opt.atop !== false;
+    x.save();
+    if (sx !== 1) { x.translate(cx, 0); x.scale(sx, 1); x.translate(-cx, 0); }
+    const stamp = (spr, ax, ay, ang, flip) => {
+      const c = back ? spr.back : spr.c;
+      if (spr.sh) {
+        x.save(); x.globalCompositeOperation = atop ? 'source-atop' : 'source-over';
+        x.translate(ax + so.x, ay + so.y); x.rotate(ang); if (flip) x.scale(-1, 1);
+        const sp = spr.sh.pad / px; x.drawImage(spr.sh, -spr.ax - sp, -spr.ay - sp, spr.sh.width / px, spr.sh.height / px);
+        x.restore();
+      }
+      x.save(); x.translate(ax, ay); x.rotate(ang); if (flip) x.scale(-1, 1);
+      x.drawImage(c, -spr.ax, -spr.ay, c.width / px, c.height / px);
+      x.restore();
+    };
+    const ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
+    const pin = (p, r) => { if (!back) Pp.fastener(x, p.x, p.y, (r || 1.45) * u); };
+    const face = this.facing || 0;
+    /* legs, behind everything */
+    ['L', 'R'].forEach(s => { stamp(K.th, P['hp' + s].x, P['hp' + s].y, ang(P['hp' + s], P['kn' + s])); });
+    ['L', 'R'].forEach(s => {
+      stamp(K.sh, P['kn' + s].x, P['kn' + s].y, ang(P['kn' + s], P['ft' + s]));
+      const out = face || (s === 'L' ? -1 : 1);
+      stamp(K.shoe, P['ft' + s].x + out * 0.6 * u, P['ft' + s].y + 1.2 * u, 0, out < 0);
+      if (kind !== 'wizard') pin(P['kn' + s]);
+    });
+    /* torso */
+    const pm = { x: cx, y: (P.hpL.y + P.hpR.y) / 2 };
+    stamp(K.torso, pm.x, pm.y, ang(pm, P.neck) + Math.PI / 2);
+    if (kind !== 'wizard') { pin(P.hpL); pin(P.hpR); }
+    /* arms */
+    ['L', 'R'].forEach(s => {
+      stamp(K.ua, P['sh' + s].x, P['sh' + s].y, ang(P['sh' + s], P['el' + s]));
+      stamp(K.fa, P['el' + s].x, P['el' + s].y, ang(P['el' + s], P['ha' + s]));
+      stamp(K.hand, P['ha' + s].x, P['ha' + s].y, ang(P['el' + s], P['ha' + s]));
+      pin(P['sh' + s], 1.6); pin(P['el' + s], 1.3);
+    });
     this.drawProps(x, opt);
-    // head
-    this.drawHead(x, opt);
+    /* head and face */
+    const h = P.head, ha = ang(P.neck, h) + Math.PI / 2;
+    stamp(K.head, h.x, h.y, ha);
+    if (!back) this.drawFace(x, h, ha, sx, cx, now);
+    x.restore();
+  };
+
+  Puppet.prototype.drawFace = function (x, h, ha, sx, cx, now) {
+    const K = this.kit, u = this.u, L = this.look, kind = this.kind, R = L.headR * u;
+    const c = Math.cos(ha), s = Math.sin(ha), er = K.eyeR * u;
+    if (!this.eyes) this.eyes = [new Pp.Googly(er, 0.56), new Pp.Googly(er, 0.56)];
+    const dt = this._eyeT === undefined ? 0 : now - this._eyeT; this._eyeT = now;
+    const g = 1200 * Math.max(0.6, u * 0.55);
+    [-1, 1].forEach((sg, i) => {
+      const lx = sg * K.eyeX * u, ly = K.eyeY * u;
+      const wx = h.x + lx * c - ly * s, wy = h.y + lx * s + ly * c, scx = cx + (wx - cx) * sx;
+      const e = this.eyes[i]; e.R = er; e.free = er * 0.44;
+      if (dt > 0 && dt < 0.12) e.step(scx, wy, dt, g); else { e.ex = scx; e.ey = wy; e.evx = 0; e.evy = 0; }
+      const ox = (e.ox * c + e.oy * s) / sx, oy = -e.ox * s + e.oy * c;
+      x.save(); x.translate(h.x, h.y); x.rotate(ha);
+      Pp.googly(x, lx, ly, er, ox, oy, { blink: this.blink > 0, lid: kind === 'bot' ? L.screen : L.skin });
+      x.restore();
+    });
+    x.save(); x.translate(h.x, h.y); x.rotate(ha);
+    const open = this.talk > 0 ? Math.abs(Math.sin(now * 16)) : 0;
+    if (kind === 'bot') {
+      const pts = []; for (let i = 0; i <= 6; i++) pts.push([-R * 0.34 + i * R * 0.113, R * 0.3 + (i % 2 ? -1 : 1) * (0.4 + open * 1.6) * u * 0.6]);
+      Pp.marker(x, pts, '#79ffb4', 0.9 * u);
+    } else if (kind === 'wizard') {
+      x.fillStyle = '#5a1f1c'; x.beginPath(); x.ellipse(0, R * 0.5, R * 0.2, (0.5 + open * 2) * u, 0, 0, 7); x.fill();
+      Pp.marker(x, [[-R * 0.42, R * 0.34], [-R * 0.1, R * 0.26], [R * 0.1, R * 0.26], [R * 0.42, R * 0.34]], '#fdfcf8', 1.6 * u);
+    } else {
+      Pp.marker(x, [[-R * 0.06, R * 0.04], [R * 0.08, R * 0.2], [-R * 0.04, R * 0.24]], 'rgba(120,60,40,.55)', 0.7 * u);
+      if (open > 0.05) { x.fillStyle = '#5a1f1c'; x.beginPath(); x.ellipse(0, R * 0.52, R * 0.26, (0.6 + open * 2.2) * u, 0, 0, 7); x.fill(); x.fillStyle = '#e8737a'; x.beginPath(); x.ellipse(0, R * 0.52 + (0.4 + open) * u, R * 0.14, (0.3 + open * 0.8) * u, 0, 0, 7); x.fill(); }
+      else Pp.marker(x, [[-R * 0.32, R * 0.44], [-R * 0.1, R * 0.56], [R * 0.12, R * 0.56], [R * 0.32, R * 0.44]], INK, 0.9 * u);
+    }
     x.restore();
   };
 
   Puppet.prototype.drawProps = function (x) {
-    const P = this.pts, u = this.u, L = this.look, k = this.kind;
-    if (k === 'ciprian' && this.holdsBar) { // the little control bar for the robot
-      const h = P.haR; x.save(); x.translate(h.x, h.y - 2 * u); x.rotate(Math.sin((this.now || 0) * 2.2 + this.seed) * 0.12);
-      x.fillStyle = '#b98249'; x.strokeStyle = INK; x.lineWidth = 1 * u;
-      x.fillRect(-10 * u, -1.4 * u, 20 * u, 2.8 * u); x.strokeRect(-10 * u, -1.4 * u, 20 * u, 2.8 * u);
-      x.fillRect(-1.4 * u, -6 * u, 2.8 * u, 12 * u); x.strokeRect(-1.4 * u, -6 * u, 2.8 * u, 12 * u);
+    const P = this.pts, u = this.u, k = this.kind, now = this.now || 0;
+    if (k === 'ciprian' && this.holdsBar) { // the popsicle-stick control bar for the robot
+      const h = P.haR; x.save(); x.translate(h.x, h.y - 2 * u); x.rotate(Math.sin(now * 2.2 + this.seed) * 0.12);
+      Pp.stick(x, -11 * u, 0, 11 * u, 0, 2.6 * u); Pp.stick(x, 0, -7 * u, 0, 7 * u, 2.4 * u);
+      x.fillStyle = 'rgba(255,255,240,.55)'; x.beginPath(); x.arc(0, 0, 1.4 * u, 0, 7); x.fill();
       x.restore();
     }
-    if (k === 'wizard') { // staff with a glowing gem
-      const h = P.haR, e = P.elR, ang = Math.atan2(h.y - e.y, h.x - e.x) * 0.05 - Math.PI / 2 - 0.02;
-      const top = { x: h.x + Math.cos(ang) * 34 * u, y: h.y + Math.sin(ang) * 34 * u }, bot = { x: h.x - Math.cos(ang) * 22 * u, y: h.y - Math.sin(ang) * 22 * u };
-      x.lineCap = 'round'; x.strokeStyle = INK; x.lineWidth = 4.4 * u; line(x, bot, top); x.strokeStyle = '#7a4a26'; x.lineWidth = 2.6 * u; line(x, bot, top);
-      const glow = 0.6 + 0.4 * Math.sin((this.now || 0) * 3 + this.seed) + (this.action ? 0.6 : 0);
-      const gr = x.createRadialGradient(top.x, top.y, 0, top.x, top.y, 14 * u * glow); gr.addColorStop(0, 'rgba(170,245,255,.9)'); gr.addColorStop(1, 'rgba(170,245,255,0)');
-      x.fillStyle = gr; x.beginPath(); x.arc(top.x, top.y, 14 * u * glow, 0, 7); x.fill(); dot(x, top.x, top.y, 3.2 * u, '#bff7ff', true, u);
-      if (this.action) for (let i = 0; i < 6; i++) { const a = (this.now * 4 + i) % 6.28, r = (6 + i * 3) * u; x.fillStyle = '#ffe08a'; x.fillRect(top.x + Math.cos(a * 3) * r, top.y + Math.sin(a * 2) * r, 1.6 * u, 1.6 * u); }
+    if (k === 'wizard') { // a twig staff with a tissue-paper gem
+      const h = P.haR, e = P.elR, a = Math.atan2(h.y - e.y, h.x - e.x) * 0.05 - Math.PI / 2 - 0.02;
+      const top = { x: h.x + Math.cos(a) * 34 * u, y: h.y + Math.sin(a) * 34 * u }, bot = { x: h.x - Math.cos(a) * 22 * u, y: h.y - Math.sin(a) * 22 * u };
+      Pp.stick(x, bot.x, bot.y, top.x, top.y, 2.6 * u, '#9a6a3e');
+      const glow = 0.6 + 0.4 * Math.sin(now * 3 + this.seed) + (this.action ? 0.7 : 0);
+      const gr = x.createRadialGradient(top.x, top.y, 0, top.x, top.y, 13 * u * glow); gr.addColorStop(0, 'rgba(190,245,255,.75)'); gr.addColorStop(1, 'rgba(190,245,255,0)');
+      x.fillStyle = gr; x.beginPath(); x.arc(top.x, top.y, 13 * u * glow, 0, 7); x.fill();
+      Pp.piece(x, Pp.oval(top.x, top.y, 3.6 * u, 3.4 * u, { step: 2, amp: 0.5 * u, seed: 7 }), '#9fe3f0', { grain: 0.4 });
+      Pp.marker(x, [[top.x - 1.6 * u, top.y - 0.4 * u], [top.x + 0.4 * u, top.y + 1.2 * u], [top.x + 1.4 * u, top.y - 1 * u]], 'rgba(255,255,255,.7)', 0.5 * u);
+      if (this.action) for (let i = 0; i < 7; i++) { const t = (now * 3 + i * 0.9) % 6.28, r = (6 + i * 3) * u; const sx = top.x + Math.cos(t * 2) * r, sy = top.y + Math.sin(t * 3) * r * 0.7; Pp.piece(x, [[sx, sy - 1.6 * u], [sx + 0.6 * u, sy - 0.5 * u], [sx + 1.8 * u, sy], [sx + 0.6 * u, sy + 0.5 * u], [sx, sy + 1.6 * u], [sx - 0.6 * u, sy + 0.5 * u], [sx - 1.8 * u, sy], [sx - 0.6 * u, sy - 0.5 * u]], '#f6c445', { grain: 0, edge: 0 }); }
     }
-    if (k === 'chef') { // frying pan (+ pancake when flipping)
-      const h = P.haR; const px = h.x + 13 * u, py = h.y + 1 * u;
-      x.strokeStyle = INK; x.lineWidth = 3.4 * u; line(x, h, { x: px - 6 * u, y: py }); x.strokeStyle = '#5a3a22'; x.lineWidth = 2 * u; line(x, h, { x: px - 6 * u, y: py });
-      x.fillStyle = '#2b2b2b'; x.beginPath(); x.ellipse(px, py, 8 * u, 2.6 * u, 0, 0, 7); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.2 * u; x.stroke();
+    if (k === 'chef') { // a paper frying pan on a popsicle handle, and the pancake
+      const h = P.haR, px = h.x + 13 * u, py = h.y + 1 * u;
+      Pp.stick(x, h.x - 1 * u, h.y, px - 6 * u, py, 2.2 * u, '#6b4426');
+      Pp.piece(x, Pp.oval(px, py, 8 * u, 2.8 * u, { step: 2, amp: 0.25 * u, seed: 4 }), '#2b2a30', { grain: 0.5 });
+      Pp.marker(x, [[px - 5 * u, py - 0.6 * u], [px + 3 * u, py - 1.2 * u]], 'rgba(255,255,255,.25)', 0.6 * u);
       const pc = this.props.pancake;
-      let cx = px, cy = py - 1.6 * u, rot = 0, show = true;
-      if (pc) { const e = ((this.now || 0) - pc.t0) / pc.dur; if (e >= 1) this.props.pancake = null; else { cy = py - 1.6 * u - Math.sin(Math.PI * e) * 46 * u; rot = e * Math.PI * 2; } }
-      if (show) { x.save(); x.translate(cx, cy); x.scale(1, Math.cos(rot) || 0.05); x.fillStyle = '#f0bf62'; x.beginPath(); x.ellipse(0, 0, 6 * u, 2.2 * u, 0, 0, 7); x.fill(); x.strokeStyle = '#a86a22'; x.lineWidth = 0.9 * u; x.stroke(); x.restore(); }
+      let cy = py - 1.7 * u, rot = 0;
+      if (pc) { const e = (now - pc.t0) / pc.dur; if (e >= 1) this.props.pancake = null; else { cy = py - 1.7 * u - Math.sin(Math.PI * e) * 46 * u; rot = e * Math.PI * 2; } }
+      x.save(); x.translate(px, cy); x.scale(1, Math.cos(rot) || 0.05);
+      Pp.piece(x, Pp.oval(0, 0, 6 * u, 2.2 * u, { step: 2, amp: 0.2 * u, seed: 5 }), '#f1bf63', { grain: 0.5 });
+      [[-2.2, -0.3], [1.4, 0.4], [3.2, -0.5]].forEach(([dx, dy]) => { x.fillStyle = 'rgba(160,90,30,.6)'; x.beginPath(); x.arc(dx * u, dy * u, 0.55 * u, 0, 7); x.fill(); });
+      x.restore();
     }
   };
 
-  Puppet.prototype.drawHead = function (x, opt) {
-    const P = this.pts, u = this.u, L = this.look, k = this.kind, h = P.head, R = L.headR * u;
-    const ang = Math.atan2(h.y - P.neck.y, h.x - P.neck.x) + Math.PI / 2;
-    const back = this.spin < 0;
-    x.save(); x.translate(h.x, h.y); x.rotate(ang);
-    // neck
-    x.fillStyle = k === 'bot' ? L.metalLo : L.skin; x.strokeStyle = INK; x.lineWidth = 1.2 * u; x.fillRect(-2.6 * u, R * 0.6, 5.2 * u, 6 * u); x.strokeRect(-2.6 * u, R * 0.6, 5.2 * u, 6 * u);
-    if (k === 'bot') {
-      x.fillStyle = L.metal; x.beginPath(); x.roundRect ? x.roundRect(-R, -R * 0.85, 2 * R, 1.7 * R, 4 * u) : x.rect(-R, -R * 0.85, 2 * R, 1.7 * R); x.fill(); x.stroke();
-      x.strokeStyle = INK; x.lineWidth = 1.2 * u; x.beginPath(); x.moveTo(0, -R * 0.85); x.lineTo(0, -R * 1.35); x.stroke();
-      const on = Math.sin((this.now || 0) * 5 + this.seed) > 0; dot(x, 0, -R * 1.45, 2.4 * u, on ? '#ff5a5a' : '#8a2b2b', true, u);
-      if (!back) {
-        x.fillStyle = L.screen; x.fillRect(-R * 0.72, -R * 0.55, R * 1.44, R * 1.05);
-        x.fillStyle = L.led; const lx = this.look2.x * 1.5 * u, ly = this.look2.y * 1.2 * u;
-        if (this.blink > 0) { x.fillRect(-R * 0.45 + lx, -0.4 * u + ly, R * 0.3, 1 * u); x.fillRect(R * 0.15 + lx, -0.4 * u + ly, R * 0.3, 1 * u); }
-        else { x.fillRect(-R * 0.42 + lx, -R * 0.25 + ly, R * 0.24, R * 0.34); x.fillRect(R * 0.18 + lx, -R * 0.25 + ly, R * 0.24, R * 0.34); }
-        x.fillRect(-R * 0.3, R * 0.25 + (this.talk > 0 ? Math.abs(Math.sin(this.now * 18)) * 1.5 * u : 0), R * 0.6, 1.2 * u);
-      }
-      x.restore(); return;
-    }
-    // hair behind / hat brim behind
-    x.fillStyle = L.skin; x.beginPath(); x.arc(0, 0, R, 0, 7); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.3 * u; x.stroke();
-    if (!back) {
-      // cheeks
-      x.fillStyle = L.cheek; x.globalAlpha = 0.45; x.beginPath(); x.arc(-R * 0.55, R * 0.25, R * 0.2, 0, 7); x.arc(R * 0.55, R * 0.25, R * 0.2, 0, 7); x.fill(); x.globalAlpha = 1;
-      // eyes follow the pointer a little
-      const ex = this.look2.x * 1.3 * u, ey = this.look2.y * 1 * u;
-      x.fillStyle = L.eyes;
-      if (this.blink > 0) { x.fillRect(-R * 0.45 - 1.6 * u + ex, -R * 0.08 + ey, 3.2 * u, 0.9 * u); x.fillRect(R * 0.45 - 1.6 * u + ex, -R * 0.08 + ey, 3.2 * u, 0.9 * u); }
-      else { x.beginPath(); x.ellipse(-R * 0.4 + ex, -R * 0.08 + ey, 1.5 * u, 2 * u, 0, 0, 7); x.ellipse(R * 0.4 + ex, -R * 0.08 + ey, 1.5 * u, 2 * u, 0, 0, 7); x.fill(); x.fillStyle = '#fff'; x.fillRect(-R * 0.4 + ex - 0.2 * u, -R * 0.08 + ey - 1.2 * u, 0.7 * u, 0.7 * u); x.fillRect(R * 0.4 + ex - 0.2 * u, -R * 0.08 + ey - 1.2 * u, 0.7 * u, 0.7 * u); }
-      // nose + mouth (the jaw moves while talking)
-      x.strokeStyle = INK; x.lineWidth = 1 * u; x.beginPath(); x.moveTo(0, R * 0.02); x.quadraticCurveTo(1.6 * u, R * 0.2, 0, R * 0.27); x.stroke();
-      const open = this.talk > 0 ? Math.abs(Math.sin((this.now || 0) * 16)) * 2.2 * u : 0;
-      if (k !== 'wizard') {
-        x.fillStyle = '#7a2b25'; x.beginPath(); x.moveTo(-R * 0.3, R * 0.45); x.quadraticCurveTo(0, R * 0.62 + open * 1.4, R * 0.3, R * 0.45); x.quadraticCurveTo(0, R * 0.5 + open * 0.5, -R * 0.3, R * 0.45); x.fill();
-      }
-    }
-    if (k === 'ciprian') { // swept-up quiff, dark brown
-      x.fillStyle = L.hair; x.strokeStyle = INK; x.lineWidth = 1.2 * u; x.beginPath();
-      x.moveTo(-R * 1.02, -R * 0.05); x.quadraticCurveTo(-R * 1.1, -R * 0.95, -R * 0.2, -R * 1.18); x.quadraticCurveTo(R * 0.55, -R * 1.55, R * 1.05, -R * 0.95);
-      x.quadraticCurveTo(R * 1.2, -R * 0.4, R * 0.98, -R * 0.15); x.quadraticCurveTo(R * 0.6, -R * 0.62, R * 0.05, -R * 0.55); x.quadraticCurveTo(-R * 0.6, -R * 0.62, -R * 0.82, -R * 0.1); x.closePath(); x.fill(); x.stroke();
-      x.strokeStyle = L.hairHi; x.lineWidth = 1.2 * u; x.beginPath(); x.moveTo(-R * 0.3, -R * 1.02); x.quadraticCurveTo(R * 0.3, -R * 1.3, R * 0.8, -R * 0.95); x.stroke();
-    }
-    if (k === 'chef') {
-      x.fillStyle = L.hair; x.beginPath(); x.ellipse(0, -R * 0.55, R * 0.95, R * 0.45, 0, Math.PI, 0); x.fill();
-      x.fillStyle = '#fff'; x.strokeStyle = INK; x.lineWidth = 1.2 * u;
-      x.fillRect(-R * 0.75, -R * 1.35, R * 1.5, R * 0.6); x.strokeRect(-R * 0.75, -R * 1.35, R * 1.5, R * 0.6);
-      x.beginPath(); x.arc(-R * 0.45, -R * 1.55, R * 0.45, 0, 7); x.arc(R * 0.05, -R * 1.75, R * 0.55, 0, 7); x.arc(R * 0.5, -R * 1.5, R * 0.45, 0, 7); x.fill(); x.stroke();
-      x.fillRect(-R * 0.72, -R * 1.5, R * 1.44, R * 0.4);
-      if (!back) { x.strokeStyle = INK; x.lineWidth = 1.2 * u; x.beginPath(); x.moveTo(-R * 0.5, R * 0.32); x.quadraticCurveTo(-R * 0.25, R * 0.22, 0, R * 0.32); x.quadraticCurveTo(R * 0.25, R * 0.22, R * 0.5, R * 0.32); x.stroke(); }
-    }
-    if (k === 'footballer') {
-      x.fillStyle = L.hair; x.strokeStyle = INK; x.lineWidth = 1.2 * u; x.beginPath(); x.arc(0, -R * 0.1, R * 1.02, Math.PI * 1.02, Math.PI * 1.98); x.quadraticCurveTo(R * 0.2, -R * 0.65, -R * 1.0, -R * 0.2); x.closePath(); x.fill(); x.stroke();
-      x.strokeStyle = '#e8e8e8'; x.lineWidth = 2.2 * u; x.beginPath(); x.arc(0, -R * 0.1, R * 1.0, Math.PI * 1.08, Math.PI * 1.92); x.stroke();
-    }
-    if (k === 'wizard') {
-      if (!back) { // beard
-        x.fillStyle = L.beard; x.strokeStyle = INK; x.lineWidth = 1.2 * u; x.beginPath(); x.moveTo(-R * 0.85, R * 0.15); x.quadraticCurveTo(-R * 0.6, R * 1.9, 0, R * 2.4); x.quadraticCurveTo(R * 0.6, R * 1.9, R * 0.85, R * 0.15); x.quadraticCurveTo(0, R * 0.7, -R * 0.85, R * 0.15); x.fill(); x.stroke();
-        x.fillStyle = '#7a2b25'; const open = this.talk > 0 ? Math.abs(Math.sin((this.now || 0) * 16)) * 2 * u : 0; x.beginPath(); x.ellipse(0, R * 0.52, R * 0.22, 0.6 * u + open, 0, 0, 7); x.fill();
-        x.strokeStyle = L.beard; x.lineWidth = 2.2 * u; x.beginPath(); x.moveTo(-R * 0.4, R * 0.38); x.quadraticCurveTo(0, R * 0.26, R * 0.4, R * 0.38); x.stroke();
-      }
-      x.fillStyle = L.robe; x.strokeStyle = INK; x.lineWidth = 1.3 * u; // hat
-      x.beginPath(); x.ellipse(0, -R * 0.62, R * 1.45, R * 0.32, 0, 0, 7); x.fill(); x.stroke();
-      x.beginPath(); x.moveTo(-R * 0.82, -R * 0.7); x.quadraticCurveTo(-R * 0.2, -R * 1.6, R * 0.25, -R * 2.9); x.quadraticCurveTo(R * 0.55, -R * 1.5, R * 0.82, -R * 0.7); x.closePath(); x.fill(); x.stroke();
-      x.fillStyle = L.star; x.fillRect(-R * 0.78, -R * 0.92, R * 1.56, R * 0.2);
-      x.beginPath(); for (let i = 0; i < 10; i++) { const r = (i % 2 ? 1 : 2.4) * u, a = i * Math.PI / 5 - Math.PI / 2; x.lineTo(R * 0.12 + Math.cos(a) * r, -R * 1.65 + Math.sin(a) * r); } x.fill();
-    }
-    x.restore();
-  };
-
-  /* ---------------- Gus (a hamster puppet on one string) ---------------- */
+  /* ---------------- Gus: a paper hamster on one string ---------------- */
+  const gusCache = {};
+  function gusSprite(u, px) {
+    const key = u.toFixed(2) + '|' + px; if (gusCache[key]) return gusCache[key];
+    const k = u * px, pad = 4, c = Pp.canvas(26 * k + pad * 2, 26 * k + pad * 2), x = c.getContext('2d');
+    x.translate(pad + 13 * k, pad + 13 * k); x.scale(k, k); x.lineCap = 'round';
+    const glued = (pts, col) => Pp.piece(x, pts, col, { grain: 0.6, shadow: { x: 0.6 * px, y: 0.9 * px, blur: 1.5 * px, a: 0.35 } });
+    [-1, 1].forEach(s => { glued(Pp.oval(s * 6.4, -8.2, 3.3, 3.1, { amp: 0.2, seed: 60 + s }), '#b0a8a0'); Pp.piece(x, Pp.oval(s * 6.4, -8.2, 1.8, 1.6, { amp: 0.1, seed: 62 + s }), '#f2a0b8', { grain: 0 }); });
+    glued(Pp.cut(Pp.oval(0, 0, 11.2, 10.2, { step: 1.6, amp: 0.4, seed: 63 }), { amp: 0.2, step: 2, seed: 64 }), '#a59a92');
+    Pp.piece(x, Pp.oval(0, 3.2, 7.2, 6.4, { step: 1.5, amp: 0.3, seed: 65 }), '#fbf6ea', { grain: 0.4 });
+    Pp.scribble(x, -6.4, 0.6, 1.8, 1.1, '#f2a0b8', { seed: 66, alpha: 0.6 }); Pp.scribble(x, 6.4, 0.6, 1.8, 1.1, '#f2a0b8', { seed: 67, alpha: 0.6 });
+    x.fillStyle = '#e2557a'; x.beginPath(); x.arc(0, -0.4, 1.1, 0, 7); x.fill();
+    Pp.marker(x, [[-1.6, 1.2], [0, 1.9], [1.6, 1.2]], '#2b2420', 0.5);
+    glued(Pp.oval(0, 6.4, 3.8, 3.6, { step: 1.2, amp: 0.15, seed: 68 }), '#d8483e');
+    glued([[-1.4, 2.6], [0, 3.6], [1.4, 2.6], [0.6, 3.1], [0, 1.8], [-0.6, 3.1]], '#4c9a3f');
+    return (gusCache[key] = { c, a: (pad + 13 * k) / px });
+  }
+  const gusEyes = [new Pp.Googly(2.6, 0.56), new Pp.Googly(2.6, 0.56)]; let gusT = null;
   function drawGus(x, cx, cy, u, t, opts) {
     opts = opts || {};
-    const wob = Math.sin(t * 9) * 0.06;
+    const px = Pp.sc(x), spr = gusSprite(u, px), wob = Math.sin(t * 9) * 0.06;
+    if (opts.string) Pp.thread(x, cx, cy - 11 * u, cx, cy - 11 * u - opts.string, { w: Math.max(0.7, 0.38 * u) });
     x.save(); x.translate(cx, cy); x.rotate(wob);
-    if (opts.string) { x.strokeStyle = STRING; x.lineWidth = Math.max(1, 0.45 * u); x.beginPath(); x.moveTo(0, -11 * u); x.lineTo(0, -11 * u - opts.string); x.stroke(); }
-    x.strokeStyle = INK; x.lineWidth = 1.2 * u;
-    x.fillStyle = '#f3a6b4'; x.beginPath(); x.arc(-6 * u, -8 * u, 3 * u, 0, 7); x.arc(6 * u, -8 * u, 3 * u, 0, 7); x.fill(); x.stroke();
-    x.fillStyle = '#9b98a8'; x.beginPath(); x.ellipse(0, 0, 11 * u, 10 * u, 0, 0, 7); x.fill(); x.stroke();
-    x.fillStyle = '#f4f2f8'; x.beginPath(); x.ellipse(0, 3 * u, 7 * u, 6.5 * u, 0, 0, 7); x.fill();
-    x.fillStyle = '#6f6c7e'; x.beginPath(); x.ellipse(0, -6 * u, 4 * u, 2.4 * u, 0, 0, 7); x.fill();
-    x.fillStyle = INK; x.beginPath(); x.arc(-3.6 * u, -2.5 * u, 1.3 * u, 0, 7); x.arc(3.6 * u, -2.5 * u, 1.3 * u, 0, 7); x.fill();
-    x.fillStyle = '#e2557a'; x.beginPath(); x.arc(0, 0, 1 * u, 0, 7); x.fill();
-    if (opts.tomato !== false) { x.fillStyle = '#e2483a'; x.beginPath(); x.arc(0, 6 * u, 3.6 * u, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#4c9a3f'; x.fillRect(-1 * u, 2 * u, 2 * u, 1.4 * u); }
+    x.drawImage(spr.c, -spr.a, -spr.a, spr.c.width / px, spr.c.height / px);
+    const dt = gusT === null ? 0 : Math.max(0, Math.min(0.1, t - gusT)); gusT = t;
+    [-1, 1].forEach((s, i) => {
+      const e = gusEyes[i], R = 2.6 * u; e.R = R; e.free = R * 0.44;
+      if (dt > 0) e.step(cx + s * 3.8 * u, cy - 3 * u, dt, 1100 * u * 0.5);
+      Pp.googly(x, s * 3.8 * u, -3 * u, R, e.ox, e.oy, { lid: '#a59a92' });
+    });
     x.restore();
   }
 
-  /* ---------------- Ball (for the footballer) ---------------- */
+  /* ---------------- Ball (for the footballer): a paper ball with marker patches ---------------- */
   function Ball(x, y, r) { this.x = x; this.y = y; this.vx = 0; this.vy = 0; this.r = r; this.rot = 0; }
   Ball.prototype.step = function (dt, g, floor, x0, x1) {
     this.vy += g * dt; this.x += this.vx * dt; this.y += this.vy * dt; this.rot += this.vx * dt / this.r;
@@ -414,12 +567,21 @@
     if (this.x > x1 - this.r) { this.x = x1 - this.r; this.vx = -Math.abs(this.vx) * 0.6; }
     if (this.y >= floor - this.r - 0.5) this.vx *= 0.985;
   };
-  Ball.prototype.draw = function (x, u) {
+  Ball.prototype.draw = function (x) {
+    const px = Pp.sc(x), key = this.r.toFixed(2) + '|' + px;
+    if (this._k !== key) {
+      this._k = key; const r = this.r * px, pad = 4;
+      this._spr = Pp.sprite(r * 2 + pad * 2, r * 2 + pad * 2, (g) => {
+        g.translate(r + pad, r + pad);
+        Pp.piece(g, Pp.oval(0, 0, r, r, { step: Math.max(1.5, r / 8), amp: r * 0.02, seed: 70 }), '#fbf6ea', { grain: 0.6 });
+        const pent = (cx, cy, rr) => { const pts = []; for (let i = 0; i < 5; i++) { const a = i * 1.2566 - 1.5708; pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); } g.fillStyle = '#2b2420'; Pp.trace(g, pts); g.fill(); };
+        g.save(); g.beginPath(); g.arc(0, 0, r * 0.98, 0, 7); g.clip();
+        pent(0, 0, r * 0.34); for (let i = 0; i < 5; i++) { const a = i * 1.2566 - 1.5708; pent(Math.cos(a) * r * 0.84, Math.sin(a) * r * 0.84, r * 0.24); }
+        g.restore();
+      });
+    }
     x.save(); x.translate(this.x, this.y); x.rotate(this.rot);
-    x.fillStyle = '#f6f6f2'; x.beginPath(); x.arc(0, 0, this.r, 0, 7); x.fill(); x.strokeStyle = INK; x.lineWidth = 1.2 * u; x.stroke();
-    x.fillStyle = '#1b1b1b';
-    const pent = (px, py, r) => { x.beginPath(); for (let i = 0; i < 5; i++) { const a = i * 1.2566 - 1.5708; x.lineTo(px + Math.cos(a) * r, py + Math.sin(a) * r); } x.fill(); };
-    pent(0, 0, this.r * 0.36); [0, 1, 2, 3, 4].forEach(i => { const a = i * 1.2566 - 1.5708; pent(Math.cos(a) * this.r * 0.82, Math.sin(a) * this.r * 0.82, this.r * 0.22); });
+    const s = this._spr; x.drawImage(s, -s.width / px / 2, -s.height / px / 2, s.width / px, s.height / px);
     x.restore();
   };
 
@@ -449,6 +611,7 @@
     }
   };
   World.prototype.pick = function (x, y) { for (let i = this.puppets.length - 1; i >= 0; i--) { const p = this.puppets[i]; if (!p.parent && p.hit(x, y)) return p; } return null; };
+  World.prototype.pluck = function (x, y) { for (let i = this.puppets.length - 1; i >= 0; i--) if (this.puppets[i].pluck(x, y)) return this.puppets[i]; return null; };
 
   CST.marionette = { Puppet, World, Ball, drawGus, LOOKS };
 })();

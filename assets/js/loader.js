@@ -1,5 +1,6 @@
-/* Rehearsal: the show "trains" for 100 epochs on a board hung in front of the closed curtain, while a
-   diffusion-style sample of the lead actor denoises out of static. Then the board flies out and the curtain opens. */
+/* Rehearsal: the show "trains" for 100 epochs on a cardboard laptop hung in front of the closed curtains, while a
+   diffusion-style sample of the lead actor denoises out of static (shown as a mosaic of glued paper squares by the
+   pixel-paper shader) and the loss curve is drawn in crayon. Then the board flies out and the felt curtains part. */
 (function () {
   'use strict';
   const CST = window.CST, doc = document, root = doc.documentElement;
@@ -24,10 +25,10 @@
   const BOOT_LINES = [
     ["Ciprian's String Theatre (c) 2026 Ciprian-Minodor Mitoceanu", 'hi'],
     ['Checking the strings: 31 strings, 0 knots. OK', ''],
+    ['Cutting out the cast: 62 paper pieces, 24 brass split pins, 10 googly eyes. OK', ''],
     ['Detecting compute: 1x hamster (Gus), wheel at 3 rpm. OK', ''],
     ['Mounting dataset: life_so_far/ (Botoșani -> Bucharest, mostly unlabeled)', ''],
-    ['Cast: ciprian, wizard, chef, footballer, 1 AI agent. Params: plenty.', ''],
-    ['Optimizer: AdamW. Snacks: enabled. Rehearsing for 100 epochs.', 'hi']
+    ['Optimizer: AdamW. Glue stick: enabled. Rehearsing for 100 epochs.', 'hi']
   ];
   const JOKES = {
     8: "epoch 8: model thinks Prolog is a fantasy language. It isn't wrong.",
@@ -55,24 +56,27 @@
   }
   const pad = n => String(n).padStart(3, '0');
 
-  /* ---- loss curve (pixel style) ---- */
-  const lx = lossC.getContext('2d');
-  function sizeLoss() { lossC.width = Math.max(60, Math.round(lossC.clientWidth / 3)); lossC.height = Math.max(24, Math.round(lossC.clientHeight / 3)); }
+  /* ---- loss curve: crayon on graph paper ---- */
+  const lx = lossC.getContext('2d'); let LW = 0, LH = 0, ldpr = 1;
+  function sizeLoss() { LW = Math.max(60, lossC.clientWidth); LH = Math.max(30, lossC.clientHeight); ldpr = CST.hidpi(lossC, LW, LH, 2); }
   function drawLoss() {
-    const W = lossC.width, H = lossC.height; lx.fillStyle = '#170f07'; lx.fillRect(0, 0, W, H);
-    lx.fillStyle = '#4a3200'; for (let y = 4; y < H; y += 6) for (let x = 2; x < W; x += 4) lx.fillRect(x, y, 1, 1);
-    const yv = v => H - 3 - Math.min(H - 6, (Math.log(v + 0.02) - Math.log(0.05)) / (Math.log(2.6) - Math.log(0.05)) * (H - 6));
-    const xs = e => 2 + (e / 100) * (W - 5);
-    [['val', '#9a6a00'], ['loss', '#ffb000']].forEach(([k, c]) => {
-      lx.fillStyle = c; let p0 = null;
-      hist.forEach(h => { const x = Math.round(xs(h.e)), y = Math.round(yv(h[k])); if (p0) { const n = Math.max(1, Math.abs(x - p0[0]), Math.abs(y - p0[1])); for (let i = 0; i <= n; i++) lx.fillRect(Math.round(p0[0] + (x - p0[0]) * i / n), Math.round(p0[1] + (y - p0[1]) * i / n), 1, 1); } p0 = [x, y]; });
+    const Pp = CST.paper, W = LW, H = LH; lx.setTransform(ldpr, 0, 0, ldpr, 0, 0);
+    lx.fillStyle = '#fbf6ea'; lx.fillRect(0, 0, W, H);
+    lx.strokeStyle = 'rgba(61,111,191,.22)'; lx.lineWidth = 1;
+    for (let x = 6; x < W; x += 8) { lx.beginPath(); lx.moveTo(x + 0.5, 0); lx.lineTo(x + 0.5, H); lx.stroke(); }
+    for (let y = 6; y < H; y += 8) { lx.beginPath(); lx.moveTo(0, y + 0.5); lx.lineTo(W, y + 0.5); lx.stroke(); }
+    const yv = v => H - 5 - Math.min(H - 10, (Math.log(v + 0.02) - Math.log(0.05)) / (Math.log(2.6) - Math.log(0.05)) * (H - 10));
+    const xs = e => 4 + (e / 100) * (W - 9);
+    [['val', '#3d6fbf'], ['loss', '#d8483e']].forEach(([k, c], j) => {
+      const pts = hist.map(h => [xs(h.e), yv(h[k])]); if (pts.length < 2) return;
+      if (Pp) Pp.crayon(lx, pts, c, 2.2, { seed: 5 + j, passes: 1, alpha: 0.9 }); else { lx.strokeStyle = c; lx.lineWidth = 2; lx.beginPath(); pts.forEach((p, i) => i ? lx.lineTo(p[0], p[1]) : lx.moveTo(p[0], p[1])); lx.stroke(); }
     });
   }
 
   /* ---- the denoising sample: the lead actor emerges from noise ---- */
   const sx = sample.getContext('2d');
   const base = (function () {
-    const c = CST.px.canvas(32, 32), x = c.getContext('2d'); x.fillStyle = '#20183a'; x.fillRect(0, 0, 32, 32);
+    const c = CST.px.canvas(32, 32), x = c.getContext('2d'); x.fillStyle = '#efe4cc'; x.fillRect(0, 0, 32, 32);
     CST.px.draw(x, 'CIP_FACE', 0, 0); return x.getImageData(0, 0, 32, 32);
   })();
   const out = sx.createImageData(32, 32);
@@ -111,6 +115,7 @@
     if (p >= 1) return converge();
     raf = requestAnimationFrame(frame);
   }
+  let paper = null;
   function converge(fast) {
     if (done) return; done = true; cancelAnimationFrame(raf);
     if (ep < 100) setEpoch(100);
@@ -127,7 +132,7 @@
       setTimeout(() => {
         root.classList.remove('booting'); CST.sfx('whoosh');
         doc.dispatchEvent(new CustomEvent('cst:curtains'));
-        setTimeout(() => { box.classList.remove('is-flying'); finish(); CST.sfx('tada'); }, 1400);
+        setTimeout(() => { box.classList.remove('is-flying'); finish(); CST.sfx('tada'); if (paper) { paper.destroy(); paper = null; } }, 1400);
       }, 560);
     }, fast ? 300 : 800);
   }
@@ -140,6 +145,7 @@
 
   function start() {
     sizeLoss(); drawLoss(); drawSample(1);
+    if (CST.gl && CST.gl.pixels) { paper = CST.gl.pixels(sample, { seed: 2.3 }); if (paper) paper.start(); }
     skipBtn.focus({ preventScroll: true });
     if (CST.reduced()) { BOOT_LINES.forEach(l => line(l[0], l[1])); setEpoch(100); return converge(); }
     let i = 0;

@@ -140,3 +140,16 @@
   tune(start, true);
   if (!CST.reduced()) setTimeout(() => staticBurst(380), 60);
 })();
+
+/* Everything in the TV room is cardboard, so it all wobbles when you brush it */
+(function () {
+  'use strict';
+  const CST = window.CST; if (!CST || !CST.toys) return;
+  CST.toys.add(document.querySelector('.crt--big'), 'wobble', { lit: true, brush: 0.25, k: 320 });
+  CST.toys.add(document.querySelector('.listing'), 'swing', { lit: true, k: 60, brush: 0.5 });
+  CST.toys.add(document.querySelector('.remote'), 'drag', { lit: true });
+  CST.toys.add(document.querySelector('.phone'), 'wobble', { lit: true });
+  CST.toys.add(document.querySelector('.agency__card'), 'lift', { lit: true, tilt: 0.4 });
+  CST.toys.all('.chan', 'wobble', { lit: true, brush: 1.2 });
+  CST.$$('.btn').forEach(b => { if (!b.dataset.lift) b.dataset.lift = '3'; CST.lit.add(b); });
+})();

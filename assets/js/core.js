@@ -1,4 +1,4 @@
-/* Ciprian's String Theatre, core: settings, pixel helpers, ticker, sound, windows (booths on ropes), toasts, cursor fx, secrets, curtain transitions. */
+/* Ciprian's String Theatre, core: settings, pixel helpers, ticker, sound, windows (paper sheets on yarn), toasts, cursor confetti, secrets, curtain transitions. */
 (function () {
   'use strict';
   const CST = (window.CST = window.CST || {});
@@ -6,7 +6,7 @@
 
   /* ---------------- Settings ---------------- */
   const KEY = 'cst.settings.v1';
-  const defaults = { sound: false, motion: 'auto', trail: true, guide: true };
+  const defaults = { sound: false, motion: 'auto', trail: true, guide: true, shaders: true };
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { /* private mode */ }
   CST.settings = Object.assign({}, defaults, saved);
@@ -287,39 +287,49 @@
     if (e.key.length === 1) { buf = (buf + k).slice(-16); secrets.forEach(([w, fn]) => { if (w !== 'konami' && buf.endsWith(w)) { buf = ''; fn(); } }); }
   });
 
-  /* ---------------- Cursor FX: click sparks + a binary trail ---------------- */
+  /* ---------------- Cursor confetti: scissor trimmings fall off the pointer and flutter down ---------------- */
   (function () {
     if (!CST.finePointer) return;
     const c = CST.el('canvas', { class: 'fx-canvas', 'aria-hidden': 'true' });
     const add = () => doc.body.appendChild(c); if (doc.body) add(); else doc.addEventListener('DOMContentLoaded', add);
-    const x = c.getContext('2d'); let parts = [], lx = 0, ly = 0, dist = 0, running = false;
+    const x = c.getContext('2d'); let lx = 0, ly = 0, dist = 0, running = false, last = 0, fl = null;
     const dpr = () => Math.min(2, window.devicePixelRatio || 1);
-    function size() { c.width = innerWidth * dpr(); c.height = innerHeight * dpr(); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; }
+    function size() { c.width = innerWidth * dpr(); c.height = innerHeight * dpr(); c.style.width = innerWidth + 'px'; c.style.height = innerHeight + 'px'; if (fl) { fl.floor = innerHeight + 40; fl.right = innerWidth + 40; } }
     size(); addEventListener('resize', size);
-    const COLORS = ['#ffe39a', '#f3e5c7', '#e3ae47', '#b3303a'];
-    function kick() { if (!running) { running = true; requestAnimationFrame(step); } }
-    function step() {
-      const d = dpr(); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, innerWidth, innerHeight);
-      x.font = '14px VT323, monospace';
-      parts = parts.filter(p => (p.life -= 1) > 0);
-      parts.forEach(p => {
-        p.x += p.vx; p.y += p.vy; p.vy += p.g; const a = p.life / p.max;
-        x.globalAlpha = a; x.fillStyle = p.c;
-        if (p.ch) x.fillText(p.ch, p.x, p.y); else x.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
+    const COLORS = ['#d8483e', '#f6c445', '#3d6fbf', '#5aa858', '#f2a0b8', '#ee8a3a', '#9d82d1', '#fbf6ea'];
+    function flutter() { if (!fl && CST.phys) { fl = new CST.phys.Flutter({ floor: innerHeight + 40, left: -40, right: innerWidth + 40, g: 700 }); } return fl; }
+    function kick() { if (!running) { running = true; last = 0; requestAnimationFrame(step); } }
+    function step(t) {
+      const d = dpr(), dt = last ? Math.min(0.033, (t - last) / 1000) : 1 / 60; last = t;
+      x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, innerWidth, innerHeight);
+      const f = flutter(); if (!f) { running = false; return; }
+      f.step(dt);
+      f.items = f.items.filter(p => p.y < innerHeight + 30 && p.life < (p.ttl || 3));
+      f.items.forEach(p => {
+        const a = Math.min(1, ((p.ttl || 3) - p.life) * 2);
+        x.save(); x.globalAlpha = a; x.translate(p.x, p.y); x.rotate(p.a); x.scale(1, Math.cos(p.flip) || 0.05);
+        x.fillStyle = p.c; const s = p.size;
+        if (p.shape === 1) { x.beginPath(); x.moveTo(-s / 2, -s / 3); x.lineTo(s / 2, -s / 4); x.lineTo(0, s / 2); x.closePath(); x.fill(); }
+        else x.fillRect(-s / 2, -s / 4, s, s / 2);
+        x.restore();
       });
-      x.globalAlpha = 1;
-      if (parts.length) requestAnimationFrame(step); else { running = false; x.clearRect(0, 0, innerWidth, innerHeight); }
+      if (f.items.length) requestAnimationFrame(step); else { running = false; x.clearRect(0, 0, innerWidth, innerHeight); }
     }
-    CST.sparks = function (cx, cy, n, colors) {
-      if (CST.reduced()) return;
-      for (let i = 0; i < (n || 10); i++) { const a = (i / (n || 10)) * Math.PI * 2; parts.push({ x: cx, y: cy, vx: Math.cos(a) * 2.4, vy: Math.sin(a) * 2.4 - 0.8, g: 0.12, s: 3, c: (colors || COLORS)[i % (colors || COLORS).length], life: 24, max: 24 }); }
+    function spawn(cx, cy, n, colors, burst) {
+      const f = flutter(); if (!f || CST.reduced()) return;
+      for (let i = 0; i < n; i++) {
+        const a = burst ? (i / n) * Math.PI * 2 + Math.random() * 0.4 : Math.PI / 2 + (Math.random() - 0.5);
+        const sp = burst ? 120 + Math.random() * 160 : 20 + Math.random() * 30;
+        f.add({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (burst ? 90 : 0), c: (colors || COLORS)[Math.floor(Math.random() * (colors || COLORS).length)], size: burst ? 5 + Math.random() * 5 : 3 + Math.random() * 3, shape: Math.random() < 0.4 ? 1 : 0, ttl: burst ? 2.6 : 1.6 });
+      }
       kick();
-    };
-    addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') CST.sparks(e.clientX, e.clientY, 10); }, { passive: true });
+    }
+    CST.sparks = function (cx, cy, n, colors) { spawn(cx, cy, n || 10, colors, true); };
+    addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') spawn(e.clientX, e.clientY, 8, null, true); }, { passive: true });
     addEventListener('pointermove', e => {
       if (CST.reduced() || !CST.settings.trail || e.pointerType !== 'mouse') return;
       dist += Math.hypot(e.clientX - lx, e.clientY - ly); lx = e.clientX; ly = e.clientY;
-      if (dist > 46) { dist = 0; parts.push({ x: e.clientX + 10, y: e.clientY + 22, vx: 0, vy: 0.35, g: 0, ch: Math.random() < 0.5 ? '0' : '1', c: '#ffe39a', life: 34, max: 34 }); kick(); }
+      if (dist > 38) { dist = 0; spawn(e.clientX + 8, e.clientY + 14, 1); }
     }, { passive: true });
   })();
 
@@ -334,10 +344,11 @@
         <div class="seg" role="radiogroup" aria-labelledby="cp-motion-l">
           ${['auto', 'full', 'reduced'].map(v => `<label><input type="radio" name="motion" value="${v}" ${s.motion === v ? 'checked' : ''}>${v[0].toUpperCase() + v.slice(1)}</label>`).join('')}
         </div></div>
-      <div class="field"><label for="cp-trail">Cursor trail<small>Little ones and zeros behind your mouse.</small></label><input class="switch" type="checkbox" id="cp-trail" ${s.trail ? 'checked' : ''}></div>
-      <div class="field"><label for="cp-guide">Little me<small>The marionette who hangs by the right edge and comments.</small></label><input class="switch" type="checkbox" id="cp-guide" ${s.guide ? 'checked' : ''}></div>`;
+      <div class="field"><label for="cp-trail">Paper trimmings<small>Tiny scraps that fall off your cursor as you move it.</small></label><input class="switch" type="checkbox" id="cp-trail" ${s.trail ? 'checked' : ''}></div>
+      <div class="field"><label for="cp-guide">Little me<small>The paper marionette who hangs by the right edge and comments.</small></label><input class="switch" type="checkbox" id="cp-guide" ${s.guide ? 'checked' : ''}></div>
+      <div class="field"><label for="cp-shaders">Lamp and shadows<small>WebGL lighting for the stages. Turn it off on a slow computer; reload to apply.</small></label><input class="switch" type="checkbox" id="cp-shaders" ${s.shaders !== false ? 'checked' : ''}></div>`;
     body.addEventListener('change', () => {
-      s.sound = CST.$('#cp-sound', body).checked; s.trail = CST.$('#cp-trail', body).checked; s.guide = CST.$('#cp-guide', body).checked;
+      s.sound = CST.$('#cp-sound', body).checked; s.trail = CST.$('#cp-trail', body).checked; s.guide = CST.$('#cp-guide', body).checked; s.shaders = CST.$('#cp-shaders', body).checked;
       s.motion = (CST.$('input[name=motion]:checked', body) || {}).value || 'auto';
       CST.save(); CST.sfx('click');
     });
@@ -347,14 +358,17 @@
   CST.openAbout = function () {
     CST.win.open({
       title: 'About this theatre', size: 'narrow',
-      body: `<h2>Ciprian's String Theatre</h2><p style="margin-top:-.2rem;font-style:italic">Machines and AI agents, performing on strings. Open every night.</p>
+      body: `<h2>Ciprian's String Theatre</h2><p style="margin-top:-.2rem">A shoebox theatre made of paper, cardboard and glue, where machines and AI agents perform on strings. Open every night.</p>
       <dl class="sysinfo">
         <dt>Venue</dt><dd>Your browser, front row</dd>
-        <dt>Cast</dt><dd>Four marionettes, one AI agent, one hamster</dd>
+        <dt>Cast</dt><dd>Four paper marionettes, one cardboard AI agent, one hamster</dd>
         <dt>Strings</dt><dd>Six per puppet, solved 840 times a second</dd>
+        <dt>Eyes</dt><dd>Googly, with their own physics</dd>
+        <dt>Lighting</dt><dd>One lamp (your pointer), WebGL shaders, soft shadows between every layer</dd>
+        <dt>Curtains</dt><dd>Simulated felt that folds, gathers and can be poked</dd>
         <dt>Rehearsal</dt><dd>100 epochs before every show</dd>
         <dt>Built with</dt><dd>HTML, CSS and plain JavaScript. No frameworks were harmed.</dd>
-        <dt>Fonts</dt><dd>Rye, Alegreya, VT323 and Pixelify Sans (SIL Open Font License)</dd>
+        <dt>Fonts</dt><dd>Sniglet and Mali (SIL Open Font License)</dd>
       </dl>`
     });
   };

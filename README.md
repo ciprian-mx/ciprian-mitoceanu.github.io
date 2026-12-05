@@ -1,10 +1,18 @@
 # Ciprian's String Theatre: Ciprian-Minodor Mitoceanu's personal website
 
-A marionette theatre where the machines and AI agents perform on strings and I hold the other end. The show starts after a rehearsal: the site "trains" for 100 epochs on a board hung in front of the closed curtain while a pixel portrait denoises out of static. Then the board flies out, the curtain parts and the cast is lowered onto the stage: a wizard, a chef, a footballer and me, holding the control bar of a little AI agent. You can drag them around by the body, poke them to make them perform, and find out who is under the trapdoor.
+A shoebox puppet theatre made at the kitchen table: construction paper, cardboard, felt, yarn, popsicle sticks, brass split pins, googly eyes and crayon. The machines and AI agents perform on strings, and I hold the other end.
 
-The rest of the page is the programme: the journey so far as a scroll-driven walk through nine painted scenes, the repertoire of projects, the research in rehearsal, five intermission games, a TV wall for the websites, and a curtain call at the end where you can throw roses.
+The show starts after a rehearsal. A cardboard laptop hangs on two strings in front of the closed felt curtains and "trains" for 100 epochs while the lead actor denoises out of static as a mosaic of glued paper squares. Then the laptop flies out, the curtains part (a real cloth simulation) and the cast is lowered onto the stage: a wizard with a cotton-wool beard, a chef, a footballer, and me, working a little cardboard robot on its own strings.
 
-No frameworks, no build step: plain HTML, CSS and JavaScript. The puppets are real physics (Verlet integration with string constraints).
+One lamp lights everything: your pointer. On the stage a WebGL shader lights the paper layers so each one casts soft shadows on the layers behind it. On the rest of the page, every loose piece of paper casts its shadow away from the lamp.
+
+Everything on the page can be touched:
+
+- **The stage.** Drag the puppets, pluck their strings, poke and pull the curtains, swing the moon and the stars on their threads, and flick the trees.
+- **The page.** The nav tags hang from a bunting garland and swing. Cut-out letters hop. Cards hang from thumbtacks, and stickers can be picked up and thrown.
+- **The footer.** The curtain call ends with paper roses and confetti that flutters down.
+
+No frameworks, no build step: plain HTML, CSS and JavaScript.
 
 ## Run it locally
 
@@ -22,20 +30,33 @@ It's a static site, so any static host works.
 - **GitHub Pages:** Settings, then Pages, then deploy from the `main` branch, root folder. `404.html` is picked up automatically.
 - **Hostinger:** connect the repo (Git deployment) or upload the files to `public_html`. Set `404.html` as the custom error page if you want the cut-scene joke.
 
-After deploying, change the `og:image` meta tags in `index.html` and `websites.html` to absolute URLs (for example `https://your-domain/og.png`). Social networks ignore relative image paths.
+After deploying, change the `og:image` meta tags in `index.html` and `websites.html` to absolute URLs (for example `https://your-domain/og.jpg`). Social networks ignore relative image paths.
 
 ## Pages
 
 | File | What it is |
 | --- | --- |
-| `index.html` | Rehearsal (loader), the stage, meet the puppeteer, the journey, the repertoire, in rehearsal, intermission games, the TV wall teaser, backstage, the stage door, the curtain call |
-| `websites.html` | The TV wall: 9 sites as channels, with a remote control |
+| `index.html` | The rehearsal (loader), the shoebox stage, then the programme: meet the puppeteer, the journey, the repertoire, in rehearsal, intermission games, the TV room teaser, backstage, the stage door, the curtain call |
+| `websites.html` | The TV room: 9 sites on a cardboard TV, a cardboard remote with bottle-cap buttons, and a wall of little TVs |
 | `404.html` | A cut-scene page in the same style |
+
+## How it's made
+
+| Layer | What it does |
+| --- | --- |
+| `assets/js/paper.js` | The craft box: hand-cut outlines, construction-paper fills with grain, crayon and marker strokes, tape, brass fasteners, popsicle sticks, thread, googly eyes (with pupil physics), and the cut-out letters for headings |
+| `assets/js/physics.js` | 3D Verlet cloth (the felt curtains), 2D rope (the bunting), falling-paper aerodynamics (confetti and paper trimmings), the lamp, and the "toys": springs and pendulums for DOM pieces (hover, brush, drag, fling, swing) |
+| `assets/js/gl.js` | Two WebGL shaders. The stage compositor lights flat paper layers as a diorama: soft shadows with penumbra from each layer onto the ones behind, lit cut edges, and per-pixel paper fibres, felt fuzz and cardboard grain. The pixel-paper shader turns low-resolution pixel canvases (games, the play-as-me world, the rehearsal portrait) into hand-cut paper mosaics |
+| `assets/js/paperstage.js` | The diorama engine both stages run on: layers at different heights, hanging and wobbly scenery with physics, cloth curtains, the lamp, a frame-time governor, and a 2D fallback |
+| `assets/js/marionette.js` | The puppets: a 14-point Verlet skeleton with six strings each, paper costumes (every limb a separate piece joined with a brass pin), googly eyes, tricks, and a plain paper back you see when they spin |
+
+Without WebGL, or with "Lamp and shadows" turned off in Settings, the stages draw in 2D with simple shadows. With reduced motion, everything is still and the journey becomes a plain list.
 
 ## Editing content
 
-- **Text:** everything lives in `index.html` as normal HTML, one `<section>` per act. The `data-guide` attribute on each section is the line the little hanging me says when that act comes on stage (on wide screens).
+- **Text:** everything lives in `index.html` as normal HTML, one `<section>` per act. The `data-guide` attribute on each section is the line the little hanging me says when that act comes on stage (on wide screens). Headings with `data-cut` are turned into cut-out paper letters (`data-cut="light"` for light paper, `"dark"` for dark paper).
 - **The cast's lines:** `QUIPS` at the top of `assets/js/stage.js`. Each line can carry a button, for example `{ t: 'line', a: { label: 'Take a penalty', game: 'penalty' } }`.
+- **Physics on a piece of the page:** add `data-toy="swing"` (hangs from a pin), `"drag"` (pick it up, it springs back), `"wobble"` or `"lift"` to any element.
 - **The journey:** each scene in `index.html` is an `<li class="scene">` with a card and a painted set (inline SVG, 400 x 240). Add or remove scenes freely; the knots and the walk adapt.
 - **Resume:** `resume/Resume_Mitoceanu_Ciprian_Minodor.pdf`. Replace the file and keep the name, or update the links in `index.html` (search for `resume/`).
 - **Websites:** edit `assets/js/sites-data.js`. Each site needs screenshots in `assets/img/sites/` named after its `slug`:
@@ -46,42 +67,19 @@ After deploying, change the `og:image` meta tags in `index.html` and `websites.h
   - `live: false` shows the channel as off air with a test card.
 - **Photos:** `assets/img/photos/ciprian.webp` and `gus.webp`.
 
-## The marionettes
+## Assets
 
-`assets/js/marionette.js` holds the puppets: a skeleton of 14 jointed points, sticks between them, six strings to a control bar, costumes for each character and their tricks (wave, hop, bow, conduct, cast, flip, kick). The stage (`stage.js`), the journey walk (`journey.js`), the curtain call (`curtaincall.js`), the guide (`guide.js`) and the headshot all use the same engine.
-
-## Pixel art
-
-The machines (rehearsal board, games, pixel mode, icons, cursors) are pixel art. All sprites are text grids in `tools/sprites_src.py`. After editing them, rebuild:
+The pixel sprites (tiny me in the play-as-me world, Gus, the icon grids) are text grids in `tools/sprites_src.py`. The paper textures, the sticker icons cut from those grids, the crayon cursors and the favicon are generated too:
 
 ```bash
-pip install pillow
-python tools/build_assets.py
+pip install pillow numpy scipy
+python tools/build_assets.py   # assets/js/sprites.js
+python tools/build_craft.py    # textures, sticker icons, cursors, favicons
 ```
-
-This regenerates `assets/js/sprites.js`, the PNG icons and cursors, and the favicons. The pixel scenery is drawn in code in `assets/js/scene.js`.
-
-## Code map
-
-| File | Role |
-| --- | --- |
-| `assets/js/core.js` | Settings, pixel helpers, animation ticker, sound, windows that fly in on ropes, toasts, curtain transitions, cursor effects |
-| `assets/js/header.js` | The batten: hanging nav signs that swing, menus, sound, the Bucharest clock |
-| `assets/js/marionette.js` | Puppet physics, costumes and tricks |
-| `assets/js/stage.js` | The hero stage: backdrop, footlights, the cast, dragging, the trapdoor |
-| `assets/js/loader.js` | The 100-epoch rehearsal and the curtain opening |
-| `assets/js/journey.js` | The scroll-driven walk through the journey |
-| `assets/js/guide.js` | The little hanging me on the right |
-| `assets/js/curtaincall.js` | The footer: bows, applause and roses |
-| `assets/js/world.js` | The pixel play (press T) |
-| `assets/js/gus.js` | Gus |
-| `assets/js/games/*.js` | Penalty kick, Risk gate, Call grader, Distillery, Sort race |
-| `assets/js/main.js` | Wiring for the home page |
-| `assets/js/tv.js` | The TV wall |
 
 ## Keyboard
 
-- `T` (or "Play as me") turns you into a 24-pixel marionette in the pixel play. Arrow keys or A/D walk, Space jumps, E goes through a door, Esc comes back.
+- `T` (or "Play as me") turns you into a tiny paper marionette in the play-as-me world. Arrow keys or A/D walk, Space jumps, E goes through a door, Esc comes back.
 - Every puppet on the stage is also a button: Tab to it and press Enter to make it perform.
 - `Esc` closes windows.
 - Games: `1` to `6` shoot penalties; `A` and `V` approve or veto trades; `1` to `5` pick call moves; arrows move the student flask and Space calls the judge.
@@ -92,13 +90,14 @@ This regenerates `assets/js/sprites.js`, the PNG icons and cursors, and the favi
 - Type `gus` anywhere.
 - The Konami code.
 - The trapdoor in the stage floor.
-- The burrow at the end of the valley in the pixel play.
+- The burrow at the end of the valley in the play-as-me world.
 - Channel 10 on the TV (or 0, 0).
+- Click the moon. It has a back.
 
 ## Accessibility
 
-Every section is real HTML and works without the games or the canvas. The cast has keyboard-focusable buttons, windows trap focus and close with Esc, and the journey becomes a plain list when motion is reduced. Motion follows the system's reduced-motion setting, and Settings (the three-dot menu) can turn animation, sound, the cursor trail and the little hanging me on or off.
+Every section is real HTML and works without the games or the canvas. Cut-out headings keep their text for screen readers. The cast has keyboard-focusable buttons, windows trap focus and close with Esc, and the journey becomes a plain list when motion is reduced. Motion follows the system's reduced-motion setting, and Settings (the three-dot menu) can turn animation, sound, the paper trimmings, the little hanging me and the WebGL lamp on or off.
 
 ## Credits
 
-Code, puppets and pixel art are original. Fonts are self-hosted under the SIL Open Font License (see `assets/fonts/licenses/`): Rye, Alegreya, VT323 and Pixelify Sans.
+Code, puppets, paper art and shaders are original. Fonts are self-hosted under the SIL Open Font License (see `assets/fonts/licenses/`): Sniglet and Mali.

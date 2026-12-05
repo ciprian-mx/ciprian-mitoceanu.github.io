@@ -187,6 +187,7 @@
 
   // the curtain closes, the scenery changes, the curtain opens
   const irisTo = (shut, cb) => CST.curtain(shut, cb);
+  let paper = null; // the paper-mosaic shader over the pixel canvas
   const inertEls = () => [doc.querySelector('main'), doc.querySelector('.marquee'), doc.querySelector('footer'), doc.querySelector('.skip-link'), doc.querySelector('.guide')].filter(Boolean);
   CST.world = {
     get on() { return on; },
@@ -197,11 +198,12 @@
         on = true; enteredAt = performance.now(); doc.documentElement.classList.add('world-on'); root.classList.add('is-on');
         inertEls().forEach(el => el.setAttribute('inert', ''));
         build(); P.x = 60; P.y = GY; P.vx = 0; cam = 0; lastNear = undefined;
+        if (CST.gl && CST.gl.pixels && !paper) { paper = CST.gl.pixels(cv, { seed: 4.1, depth: 1.9 }); if (paper) paper.start(); }
         root.setAttribute('tabindex', '-1'); root.focus({ preventScroll: true });
         doc.dispatchEvent(new CustomEvent('cst:world', { detail: { on: true } }));
         loop.start();
         irisTo(false);
-        CST.toast("You're a 24-pixel marionette now. Walk with the arrow keys and press E at a door.", 'assets/img/icons/control.png');
+        CST.toast("You're a tiny paper marionette now, cut out square by square. Walk with the arrow keys and press E at a door.", 'assets/img/icons/control.png');
       });
     }
   };
@@ -209,6 +211,7 @@
     if (!on) return;
     irisTo(true, () => {
       on = false; loop.stop(); keys.left = keys.right = false; prompt.classList.remove('is-on');
+      if (paper) { paper.destroy(); paper = null; }
       root.classList.remove('is-on'); doc.documentElement.classList.remove('world-on');
       inertEls().forEach(el => el.removeAttribute('inert'));
       doc.dispatchEvent(new CustomEvent('cst:world', { detail: { on: false } }));

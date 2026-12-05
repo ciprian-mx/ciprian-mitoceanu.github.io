@@ -2,14 +2,23 @@
 (function () {
   'use strict';
   const CST = window.CST, doc = document, px = CST.px;
-  const runner = CST.el('canvas', { class: 'gus-runner', width: '14', height: '10', 'aria-hidden': 'true' });
+  const runner = CST.el('canvas', { class: 'gus-runner', 'aria-hidden': 'true' });
+  const RW = 56, RH = 44, rdpr = Math.min(2, window.devicePixelRatio || 1);
+  runner.width = RW * rdpr; runner.height = RH * rdpr; runner.style.width = RW + 'px'; runner.style.height = RH + 'px';
   runner.style.display = 'none';
   doc.body.appendChild(runner);
   const rx = runner.getContext('2d');
   let pos = { x: -60, y: innerHeight - 120 }, goal = null, mode = 'idle', following = false, ptr = { x: innerWidth / 2, y: innerHeight / 2 }, dir = 1, eatT = 0, onArrive = null;
   const tomatoes = () => CST.store.get('tomatoes', 0);
 
-  function frame(name) { rx.clearRect(0, 0, 14, 10); px.draw(rx, name, 0, 0, dir < 0); }
+  /* a paper Gus with googly eyes: he hops while he runs and holds a tomato while he eats */
+  function frame(kind, t) {
+    const M = CST.marionette; rx.setTransform(rdpr, 0, 0, rdpr, 0, 0); rx.clearRect(0, 0, RW, RH);
+    if (!M) { px.draw(rx, kind === 'run' ? (Math.floor(t / 90) % 2 ? 'GUS_A' : 'GUS_B') : 'GUS_A', 21, 17, dir < 0); return; }
+    const hop = kind === 'run' ? Math.abs(Math.sin(t / 70)) * 5 : 0;
+    rx.save(); rx.translate(RW / 2, RH / 2 + 5 - hop); if (dir < 0) rx.scale(-1, 1); rx.rotate(kind === 'run' ? Math.sin(t / 70) * 0.14 : 0);
+    M.drawGus(rx, 0, 0, 1.5, t / 1000, { tomato: kind === 'eat' }); rx.restore();
+  }
   function place() { runner.style.transform = `translate(${Math.round(pos.x)}px, ${Math.round(pos.y)}px)`; }
   const tick = CST.tick(function (dt, t) {
     if (following) goal = { x: ptr.x - 28, y: ptr.y + 18 };
@@ -18,12 +27,12 @@
       if (d > 6) {
         const sp = Math.min(d, (following ? 0.42 : 0.55) * dt);
         pos.x += (dx / d) * sp; pos.y += (dy / d) * sp; dir = dx >= 0 ? 1 : -1;
-        frame(Math.floor(t / 90) % 2 ? 'GUS_A' : 'GUS_B'); place(); return;
+        frame('run', t); place(); return;
       }
       if (!following) { goal = null; const cb = onArrive; onArrive = null; if (cb) cb(); }
     }
     eatT -= dt;
-    frame(eatT > 0 ? (Math.floor(t / 160) % 2 ? 'GUS_EAT' : 'GUS_A') : 'GUS_A'); place();
+    frame(eatT > 0 ? 'eat' : 'idle', t); place();
     if (!following && !goal && eatT <= 0 && mode === 'leaving') { runner.style.display = 'none'; tick.stop(); mode = 'idle'; }
   }, 30);
 

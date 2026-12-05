@@ -5,40 +5,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>404: this scene was cut | Ciprian's String Theatre</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#120d18">
+<meta name="theme-color" content="#c49a6c">
 <link rel="icon" type="image/png" href="/favicon.png">
 <style>
-  @font-face{font-family:"Rye";src:url(/assets/fonts/rye-latin-400-normal.woff2) format("woff2");font-display:swap}
-  @font-face{font-family:"VT323";src:url(/assets/fonts/vt323-latin-400-normal.woff2) format("woff2");font-display:swap}
-  @font-face{font-family:"Alegreya";src:url(/assets/fonts/alegreya-latin-400-normal.woff2) format("woff2");font-display:swap}
-  @font-face{font-family:"Alegreya";font-style:italic;src:url(/assets/fonts/alegreya-latin-400-italic.woff2) format("woff2");font-display:swap}
+  @font-face{font-family:"Sniglet";font-weight:800;src:url(/assets/fonts/sniglet-latin-800-normal.woff2) format("woff2");font-display:swap}
+  @font-face{font-family:"Mali";font-weight:500;src:url(/assets/fonts/mali-latin-500-normal.woff2) format("woff2");font-display:swap}
+  @font-face{font-family:"Mali";font-weight:700;src:url(/assets/fonts/mali-latin-700-normal.woff2) format("woff2");font-display:swap}
   *{box-sizing:border-box}
-  html{cursor:url(/assets/img/cursors/arrow.png) 1 1, auto}
-  a{cursor:url(/assets/img/cursors/hand.png) 10 1, pointer}
-  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;color:#2b1d14;font-family:"Alegreya",Georgia,serif;
-    background:linear-gradient(to bottom, rgba(0,0,0,.45), transparent 18%, transparent 78%, rgba(0,0,0,.55)),
-      repeating-linear-gradient(90deg, #3a0710 0, #6e121c 1.6%, #a52833 2.8%, #7a1620 3.9%, #3a0710 5.6%)}
-  main{position:relative;width:min(620px,100%);padding:2rem 2rem 2.2rem;background:linear-gradient(#f7ead0,#ead6ac);border-top:7px solid #7c1621;box-shadow:0 26px 50px rgba(0,0,0,.6)}
-  main::before,main::after{content:"";position:absolute;bottom:100%;width:3px;height:100vh;background:linear-gradient(to top,#d7b47a,#5a4630)}
-  main::before{left:14%}main::after{right:14%}
-  .kicker{margin:0;font-style:italic;font-size:1.2rem;color:#7c1621}
-  h1{font-family:"Rye",Georgia,serif;font-weight:400;font-size:clamp(2.6rem,9vw,4.4rem);line-height:1;margin:.15em 0 .3em}
-  p{font-size:1.25rem;line-height:1.45;margin:.3rem 0}
-  .term{font-family:"VT323",monospace;font-size:1.35rem;background:#170f07;color:#ffb000;padding:.4rem .7rem;margin:1rem 0;border-radius:6px}
-  .gus{display:flex;align-items:center;gap:14px;margin:1rem 0}
-  .gus img{width:56px;height:56px;image-rendering:pixelated}
-  .row{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.2rem}
-  .row a{display:inline-flex;align-items:center;min-height:44px;padding:.45em 1.1em;border:2px solid #1c120b;border-radius:6px;font-weight:700;color:#2b1d14;text-decoration:none;background:#f3e5c7;box-shadow:0 3px 0 rgba(0,0,0,.45)}
-  .row a:first-child{background:linear-gradient(#f2c262,#d89a35)}
-  .row a:focus-visible{outline:3px solid #7c1621;outline-offset:3px}
+  html{cursor:url(/assets/img/cursors/arrow.png) 2 2, auto}
+  a{cursor:url(/assets/img/cursors/hand.png) 11 2, pointer}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;color:#2b2420;font:500 1.15rem/1.5 "Mali",ui-rounded,system-ui,sans-serif;background:#c49a6c url(/assets/img/craft/kraft.webp) 0 0/512px}
+  main{position:relative;width:min(600px,100%);padding:2.2rem 2rem 2rem;background:#fbf6ea url(/assets/img/craft/grain.png);background-blend-mode:overlay;rotate:-1.4deg;box-shadow:5px 14px 24px rgba(66,36,14,.4);
+    clip-path:polygon(0 3%,8% 0,17% 2%,24% 0,33% 3%,41% 1%,48% 4%,56% 0,63% 3%,71% 1%,79% 4%,86% 0,93% 2%,100% 0,99% 22%,100% 46%,98% 70%,100% 100%,91% 97%,84% 100%,76% 97%,68% 100%,61% 96%,53% 99%,45% 96%,38% 100%,30% 97%,22% 100%,14% 96%,7% 99%,0 97%,1% 70%,0 44%,2% 20%)}
+  .kicker{margin:0;font-weight:700;color:#3d6fbf}
+  h1{font:800 clamp(2.4rem,8.5vw,4rem)/1 "Sniglet","Mali",sans-serif;margin:.15em 0 .35em;color:#d8483e}
+  h1 span{display:inline-block}
+  h1 span:nth-child(odd){rotate:-3deg;color:#3d6fbf}
+  p{margin:.3rem 0}
+  .scrap{display:inline-block;margin:1rem 0;padding:.45rem .8rem;font-weight:700;background:#fff3a6;rotate:1deg;box-shadow:2px 5px 8px rgba(66,36,14,.25)}
+  .gus{display:flex;align-items:center;gap:14px;margin:.6rem 0}
+  .gus img{width:64px;height:64px;flex:none}
+  .row{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.3rem}
+  .row a{display:inline-flex;align-items:center;min-height:44px;padding:.45em 1.1em;border-radius:7px 13px 9px 15px / 14px 8px 13px 9px;font-weight:700;color:#2b2420;text-decoration:none;background:#fbf6ea;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12), 2px 4px 0 rgba(66,36,14,.34)}
+  .row a:first-child{background:#f6c445}
+  .row a:focus-visible{outline:3px dashed #3d6fbf;outline-offset:3px}
 </style>
 </head>
 <body>
 <main>
   <p class="kicker">Tonight's programme has changed</p>
-  <h1>404: this scene was cut</h1>
-  <p class="term">&gt; GET this page<br>Error: not in the script. Probably pruned during rehearsal.</p>
-  <div class="gus"><img src="/assets/img/icons/gus.png" alt="" width="56" height="56"><p>Gus searched under every trapdoor. Nothing here but sunflower seeds.</p></div>
+  <h1><span>404:</span> <span>this</span> <span>scene</span> <span>was</span> <span>cut</span></h1>
+  <p class="scrap">Somebody took the scissors to this page. It was probably pruned during rehearsal.</p>
+  <div class="gus"><img src="/assets/img/icons/gus.png" alt="" width="64" height="64"><p>Gus searched under every trapdoor. Nothing here but sunflower seeds and paper scraps.</p></div>
   <div class="row"><a href="/">Back to the stage</a><a href="/websites.html">Watch the TV wall</a></div>
 </main>
 </body>
