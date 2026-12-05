@@ -11,89 +11,158 @@
   const hyp = Math.hypot;
 
   /* ======================= Cloth ======================= */
-  /* A curtain hung from a rod. Top-row points are pinned to rings that slide along the rod; when the curtain is
-     gathered the rings bunch up and alternate front and back, so the fabric folds like an accordion. */
+  /* A felt curtain hung from a rod. Top-row points are pinned to rings that slide along the rod; when the curtain is
+     gathered the rings bunch up and alternate front and back, so the fabric folds like an accordion.
+     It runs on a fixed 120 Hz clock, so it behaves the same at 30 or 144 fps. Felt is heavy and stiff: motion is damped
+     hard and capped, the pleats run down the whole curtain, and once it has settled it remembers that drape and springs
+     back to it after a poke or a tug instead of crumpling into a new shape. */
   function Cloth(o) {
     this.nx = o.cols || 14; this.ny = o.rows || 18; this.side = o.side || -1;
     this.edge = o.edge; this.mid = o.mid; this.top = o.top; this.len = o.length; this.gather = o.gather || 0.2;
-    this.tieY = o.tieY === undefined ? 0.64 : o.tieY; this.slackX = o.slack || 1.1;
+    this.tieY = o.tieY === undefined ? 0.64 : o.tieY; this.slackX = o.slack || 1.1; this.floor = o.floor || 0;
     this.open = o.open || 0; this.g = o.g || 1400; this.wind = 0; this.awake = 2; this.grabbed = null;
+    this.h = 1 / 120; this.acc = 0; this.iters = o.iters || 6;
+    this.damp = o.damp || 0.972;                            // per tick: a swing dies out in about a second
+    this.memK = o.memory === undefined ? 0.006 : o.memory;  // how firmly it springs back to its drape (per solver pass)
+    this.pleatK = o.pleat === undefined ? 0.03 : o.pleat;   // how firmly each pleat keeps to its side of the fold
+    this.vmax = o.vmax || 7;                                // px per tick (840 px/s): no part of it ever moves faster
+    this.reach = o.reach || 64;                             // how far a tug can pull the felt
+    this.pokeK = o.poke || 1.6;                             // brushing carries the felt along at this share of the hand's speed
+    this.dentMax = o.dent || 5;                             // px per tick: how fast a brush can push the felt back
+    this.mem = null; this.quiet = 0; this.ga = null;
     this.build();
   }
   Cloth.prototype.build = function () {
     const nx = this.nx, ny = this.ny, W = Math.abs(this.mid - this.edge), dx = W / (nx - 1) * this.slackX, dy = this.len / (ny - 1);
     this.dx = dx; this.dy = dy; this.pts = []; this.cons = [];
+    const depth = this.depth();
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-      const x = this.ringX(i), y = this.top + j * dy, z = 0;
+      const x = this.ringX(i), y = this.top + j * dy, z = this.pleat(i, depth);
       this.pts.push({ x, y, z, px: x, py: y, pz: z, inv: j === 0 ? 0 : 1 });
     }
     const id = (i, j) => j * nx + i, C = this.cons, P = this.pts;
-    const add = (a, b, k) => C.push({ a: P[a], b: P[b], len: hyp(P[a].x - P[b].x, P[a].y - P[b].y, P[a].z - P[b].z), k });
+    // k: stiffness against stretching, kc: against squashing (0 = the fabric just buckles)
+    const add = (a, b, len, k, kc) => C.push({ a: P[a], b: P[b], len, k, kc });
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-      if (i < nx - 1) C.push({ a: P[id(i, j)], b: P[id(i + 1, j)], len: dx, k: 1, slack: true });
-      if (j < ny - 1) add(id(i, j), id(i, j + 1), 1);
-      if (i < nx - 1 && j < ny - 1) { C.push({ a: P[id(i, j)], b: P[id(i + 1, j + 1)], len: hyp(dx, dy), k: 0.35 }); C.push({ a: P[id(i + 1, j)], b: P[id(i, j + 1)], len: hyp(dx, dy), k: 0.35 }); }
-      if (i < nx - 2) C.push({ a: P[id(i, j)], b: P[id(i + 2, j)], len: dx * 2, k: 0.12, slack: true });
-      if (j < ny - 2) add(id(i, j), id(i, j + 2), 0.3);
+      if (i < nx - 1) add(id(i, j), id(i + 1, j), dx, 1, 0.7);
+      if (j < ny - 1) add(id(i, j), id(i, j + 1), dy, 1, 1);
+      if (i < nx - 1 && j < ny - 1) { add(id(i, j), id(i + 1, j + 1), hyp(dx, dy), 0.35, 0.35); add(id(i + 1, j), id(i, j + 1), hyp(dx, dy), 0.35, 0.35); }
+      if (i < nx - 2) add(id(i, j), id(i + 2, j), dx * 2, 0.12, 0);
+      if (j < ny - 2) add(id(i, j), id(i, j + 2), dy * 2, 0.5, 0.5);
     }
     this.tieRow = Math.round((ny - 1) * this.tieY);
+    this.settle(this.open > 0.05 ? 1 : 0.5);
   };
-  /* where ring i sits on the rod for the current openness */
+  /* where ring i sits on the rod for the current openness, and how deep the accordion folds are */
   Cloth.prototype.ringX = function (i) {
     const W = this.mid - this.edge, span = W * (1 - this.open * (1 - this.gather));
     return this.edge + span * (i / (this.nx - 1));
   };
-  Cloth.prototype.setOpen = function (v) { this.open = Math.max(0, Math.min(1, v)); this.awake = 2; };
-  Cloth.prototype.wake = function () { this.awake = 2; };
+  Cloth.prototype.depth = function () { const span = Math.abs(this.ringX(1) - this.ringX(0)); return Math.sqrt(Math.max(0, this.dx * this.dx - span * span)) * 0.5; };
+  Cloth.prototype.pleat = function (i, depth) { return (i % 2 ? 1 : -1) * depth; };
+  Cloth.prototype.setOpen = function (v) {
+    v = Math.max(0, Math.min(1, v));
+    if (v !== this.open) { this.open = v; this.mem = null; } // a new drape: forget the old one until it settles again
+    this.awake = 2; this.quiet = 0;
+  };
+  Cloth.prototype.wake = function () { this.awake = 2; this.quiet = 0; };
+  Cloth.prototype.offRest = function () { let m = 0; const M = this.mem; this.pts.forEach((p, i) => { m = Math.max(m, Math.abs(p.x - M[i][0]) + Math.abs(p.y - M[i][1]) + Math.abs(p.z - M[i][2])); }); return m; };
+  Cloth.prototype.remember = function () { this.mem = this.pts.map(p => [p.x, p.y, p.z]); this.memOpen = this.open; };
+  // hang it before anyone sees it (fewer solver passes: this runs on load and after a resize)
+  Cloth.prototype.settle = function (sec) { const I = this.iters; this.iters = Math.min(I, 4); for (let i = 0, n = Math.round(sec / this.h); i < n; i++) this.tick(); this.iters = I; this.remember(); this.awake = 0; this.quiet = 0; this.acc = 0; };
   Cloth.prototype.step = function (dt) {
     if (this.awake <= 0 && !this.grabbed) return false;
-    dt = Math.min(dt, 1 / 30);
-    const P = this.pts, nx = this.nx, g = this.g * dt * dt, damp = 0.982;
-    const span = Math.abs(this.ringX(1) - this.ringX(0)), depth = Math.sqrt(Math.max(0, this.dx * this.dx - span * span)) * 0.5;
-    for (let i = 0; i < nx; i++) { const p = P[i]; p.x = this.ringX(i); p.y = this.top; p.z = (i % 2 ? 1 : -1) * depth * (i === 0 ? 0 : 1); p.px = p.x; p.py = p.y; p.pz = p.z; }
-    const t = (this.t = (this.t || 0) + dt), w = this.wind;
-    let energy = 0;
+    // fixed ticks; after a very long frame it runs in slow motion for a moment instead of jumping
+    this.acc = Math.min(this.acc + Math.min(dt, 0.05), 0.05);
+    let n = 0;
+    while (this.acc >= this.h && n < 6) { this.acc -= this.h; this.tick(); n++; }
+    return n > 0;
+  };
+  Cloth.prototype.tick = function () {
+    const P = this.pts, nx = this.nx, g = this.g * this.h * this.h, damp = this.damp, vmax = this.vmax;
+    const depth = this.depth();
+    for (let i = 0; i < nx; i++) { const p = P[i]; p.x = p.px = this.ringX(i); p.y = p.py = this.top; p.z = p.pz = this.pleat(i, depth); }
+    const gp = this.grabbed, held = gp ? gp.p : null, mem = this.mem, w = this.wind, t = (this.t = (this.t || 0) + this.h);
+    if (gp) this.touchT = t;
+    // soft while a hand is on it; a moment after the hand leaves, the felt eases firmly back into its creases
+    const away = t - (this.touchT === undefined ? -9 : this.touchT), hv = Math.max(0, Math.min(1, (away - 0.3) / 0.9)), mk = this.memK + hv * hv * (3 - 2 * hv) * 0.035;
+    let peak = 0;
     for (let k = nx; k < P.length; k++) {
-      const p = P[k], vx = (p.x - p.px) * damp, vy = (p.y - p.py) * damp, vz = (p.z - p.pz) * damp;
-      energy += vx * vx + vy * vy + vz * vz;
+      const p = P[k];
+      let vx = (p.x - p.px) * damp, vy = (p.y - p.py) * damp, vz = (p.z - p.pz) * damp;
+      const s = vx * vx + vy * vy + vz * vz;
+      if (s > vmax * vmax) { const f = vmax / Math.sqrt(s); vx *= f; vy *= f; vz *= f; }
+      if (s > peak) peak = s;
       p.px = p.x; p.py = p.y; p.pz = p.z;
-      const j = Math.floor(k / nx), breeze = Math.sin(t * 1.3 + j * 0.4 + (k % nx) * 0.7) * (0.04 + w) * dt * 60;
-      p.x += vx; p.y += vy + g; p.z += vz + breeze;
+      p.x += vx; p.y += vy + g; p.z += vz;
+      if (w) p.z += Math.sin(t * 1.3 + k * 0.7) * w * 0.02;
     }
-    const tie = this.open > 0.05, tieK = 0.22 * Math.min(1, this.open * 1.4), tw = Math.abs(this.mid - this.edge) * (this.gather * 0.6);
-    for (let it = 0; it < 7; it++) {
+    // the accordion runs down the whole curtain: every point leans to its column's side of the fold, as deep as the
+    // fabric beside it is squeezed, so a pleat can be dented but never flips inside out
+    const dx2 = this.dx * this.dx;
+    for (let k = nx; k < P.length; k++) {
+      const p = P[k], i = k % nx, q = P[i < nx - 1 ? k + 1 : k - 1], sx = p.x - q.x, sy = p.y - q.y;
+      const zt = this.pleat(i, Math.sqrt(Math.max(0, dx2 - sx * sx - sy * sy)) * 0.5);
+      p.z += (zt - p.z) * this.pleatK;
+    }
+    // the tie-back only gathers fabric that is already drawn aside: its pull fades in as the curtain opens, so the
+    // tie row eases from where it hangs to the hourglass instead of being yanked across the stage
+    const sm = v => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+    const tieA = sm((this.open - 0.1) / 0.8), tieK = 0.22 * sm(this.open / 0.3), tie = tieK > 0;
+    const sg = Math.sign(this.mid - this.edge);
+    let gx = 0, gy = 0;
+    if (gp) { // you can tug the felt, but it only gives so far
+      if (!this.ga || this.ga.p !== held) this.ga = { p: held, x: held.x, y: held.y };
+      const ox = gp.x - this.ga.x, oy = gp.y - this.ga.y, d = hyp(ox, oy), r = this.reach, f = d > 0.01 ? r * Math.tanh(d / r) / d : 0;
+      gx = this.ga.x + ox * f; gy = this.ga.y + oy * f;
+    } else this.ga = null;
+    const lim = Math.abs(this.ringX(nx - 1) - this.edge) * 1.9 + 8 + (1 - tieA) * Math.abs(this.mid - this.edge), tieStart = (this.tieRow + 1) * nx;
+    for (let it = 0; it < this.iters; it++) {
       for (const c of this.cons) {
         const a = c.a, b = c.b, dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-4;
-        if (c.slack && d < c.len) continue; // fabric buckles instead of pushing back
-        const s = (d - c.len) / d * c.k / ((a.inv + b.inv) || 1);
+        const k = d < c.len ? c.kc : c.k; if (!k) continue;
+        const s = (d - c.len) / d * k / ((a.inv + b.inv) || 1);
         if (a.inv) { a.x += dx * s * a.inv; a.y += dy * s * a.inv; a.z += dz * s * a.inv; }
         if (b.inv) { b.x -= dx * s * b.inv; b.y -= dy * s * b.inv; b.z -= dz * s * b.inv; }
       }
       if (tie) { // the tie-back gathers one row towards the edge, giving the draped hourglass
         const j = this.tieRow;
-        for (let i = 0; i < nx; i++) {
-          const p = P[j * nx + i], tx = this.edge + Math.sign(this.mid - this.edge) * tw * (i / (nx - 1));
-          p.x += (tx - p.x) * tieK;
-        }
+        for (let i = 0; i < nx; i++) { const p = P[j * nx + i], tx = this.edge + (this.ringX(i) - this.edge) * (1 - 0.4 * tieA); p.x += (tx - p.x) * tieK; }
       }
-      if (this.grabbed) { const gp = this.grabbed; gp.p.x += (gp.x - gp.p.x) * 0.6; gp.p.y += (gp.y - gp.p.y) * 0.6; }
+      if (gp) { held.x += (gx - held.x) * 0.35; held.y += (gy - held.y) * 0.35; }
       else if (tie) { // below the tie-back the fabric falls in folds and does not fan back out across the stage
-        const lim = Math.abs(this.ringX(nx - 1) - this.edge) * 1.9 + 8, sg = Math.sign(this.mid - this.edge);
-        for (let k = (this.tieRow + 1) * nx; k < P.length; k++) { const p = P[k], d = (p.x - this.edge) * sg; if (d > lim) p.x -= (d - lim) * sg * 0.5; }
+        for (let k = tieStart; k < P.length; k++) { const p = P[k], d = (p.x - this.edge) * sg; if (d > lim) p.x -= (d - lim) * sg * 0.5; }
       }
-      if (this.floor) for (let k = nx; k < P.length; k++) if (P[k].y > this.floor) P[k].y = this.floor;
+      if (mem) for (let k = nx; k < P.length; k++) { // the remembered drape is solved with the other constraints, so a dent
+        const p = P[k]; if (p === held) continue;      // or a flipped pleat always finds its way back
+        const m = mem[k]; p.x += (m[0] - p.x) * mk; p.y += (m[1] - p.y) * mk; p.z += (m[2] - p.z) * mk;
+      }
+      if (this.floor) for (let k = nx; k < P.length; k++) { const p = P[k]; if (p.y > this.floor) { p.y = this.floor; p.px = p.x - (p.x - p.px) * 0.5; } }
     }
-    if (energy < 0.02 * P.length && !this.grabbed) this.awake -= dt; else this.awake = 2;
-    return true;
+    // nap once nothing has moved for a moment; the first time it settles into a new drape, it memorises it
+    if (peak < 0.0025 && !gp) {
+      this.quiet += this.h;
+      if (this.quiet > 0.5 && !(mem && this.offRest() > 1.5)) { this.awake = 0; if (!this.mem || this.memOpen !== this.open) this.remember(); }
+    }
+    else { this.quiet = 0; this.awake = 2; }
   };
-  /* brush the fabric: points near (x, y) are pushed back and dragged along with the pointer */
-  Cloth.prototype.poke = function (x, y, vx, vy, r) {
+  /* brushing the fabric: the hand's speed (px/s) nudges the felt along and dents it back a little. It changes the
+     felt's velocity towards a share of the hand's, capped, so even a fast flick only sways the curtain. dtE is the
+     time since the last pointer event, so the push per second is the same at any polling rate */
+  Cloth.prototype.poke = function (x, y, vx, vy, r, dtE) {
+    const h = this.h, sp = hyp(vx, vy), cap = sp > 1200 ? 1200 / sp : 1, K = this.pokeK, tx = vx * cap * K * h, ty = vy * cap * K * 0.5 * h, tz = Math.min(this.dentMax, sp * h * 0.3);
+    const grip = 1 - Math.exp(-28 * Math.min(0.1, dtE || 1 / 60)); // same push per second however often the pointer reports
+    r = Math.max(r, this.dx * 1.8); // a hand-sized patch of felt, whatever the curtain's size
     let hit = false;
     for (let k = this.nx; k < this.pts.length; k++) {
       const p = this.pts[k], d = hyp(p.x - x, p.y - y);
-      if (d < r) { const f = 1 - d / r; p.x += vx * f * 0.35; p.y += vy * f * 0.2; p.z += f * (6 + Math.min(30, hyp(vx, vy) * 0.6)); hit = true; }
+      if (d < r) {
+        const f = (1 - d / r) * (1 - d / r) * grip;
+        p.px -= (tx - (p.x - p.px)) * f; p.py -= (ty - (p.y - p.py)) * f; p.pz -= (tz - (p.z - p.pz)) * f;
+        hit = true;
+      }
     }
-    if (hit) this.awake = 2;
+    if (hit) { this.wake(); this.touchT = this.t || 0; }
     return hit;
   };
   Cloth.prototype.nearest = function (x, y, r) {

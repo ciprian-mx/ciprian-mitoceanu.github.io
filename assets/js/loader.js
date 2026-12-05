@@ -1,9 +1,10 @@
-/* Rehearsal: the show "trains" for 100 epochs on a cardboard laptop hung in front of the closed curtains, while a
-   diffusion-style sample of the lead actor denoises out of static (shown as a mosaic of glued paper squares by the
-   pixel-paper shader) and the loss curve is drawn in crayon. Then the board flies out and the felt curtains part. */
+/* Before the show: the ticket is a punched card. It drops in on two strings in front of the closed curtains and a
+   keypunch works across it column by column. Every hole is the real IBM 029 card code for the line it spells, the
+   holes show the felt curtain behind, and every chad flutters to the floor. A rubber stamp admits you, the card is
+   flown out and the curtains part. About three and a half seconds; Enter, Escape or the button skips it. */
 (function () {
   'use strict';
-  const CST = window.CST, doc = document, root = doc.documentElement;
+  const CST = window.CST, doc = document, root = doc.documentElement, win = window;
   const box = doc.getElementById('rehearsal');
   CST.replayIntro = function () { location.href = location.pathname + '?replay#top'; };
   function finish() {
@@ -13,147 +14,167 @@
   }
   if (!box || !root.classList.contains('booting')) { setTimeout(() => doc.dispatchEvent(new CustomEvent('cst:booted')), 0); return; }
 
-  const $ = s => box.querySelector(s);
-  const log = $('.rehearsal__log'), sample = $('.rehearsal__sample canvas'), lossC = $('.rehearsal__loss');
-  const elLeft = $('[data-left]'), elEp = $('[data-ep]'), bar = $('.rehearsal__bar span'), skipBtn = $('.rehearsal__skip');
-  const M = { loss: $('[data-m=loss]'), val: $('[data-m=val]'), acc: $('[data-m=acc]') };
+  const Pp = CST.paper, Ph = CST.phys;
+  const card = box.querySelector('.rehearsal__card'), cv = box.querySelector('.rehearsal__canvas'), stampC = box.querySelector('.rehearsal__stamp');
+  const fx = box.querySelector('.rehearsal__chads'), skipBtn = box.querySelector('.rehearsal__skip'), status = box.querySelector('.rehearsal__status');
+  const x = cv.getContext('2d'), fxx = fx.getContext('2d');
+  const LINE = '10 PRINT "PLACES, PLEASE!"';
 
-  function line(text, cls) {
-    const d = doc.createElement('div'); if (cls) d.className = cls; d.textContent = text; log.appendChild(d);
-    while (log.children.length > 14) log.removeChild(log.firstChild);
+  /* ---- IBM 029 card code: the rows punched for each character. Rows from the top edge: 12, 11, 0, 1 ... 9 ---- */
+  const ROWS = ['12', '11', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+  const SPECIAL = { '&': '12', '-': '11', '/': '0 1', '.': '12 8 3', '<': '12 8 4', '(': '12 8 5', '+': '12 8 6', '!': '11 8 2', $: '11 8 3', '*': '11 8 4', ')': '11 8 5', ';': '11 8 6', ',': '0 8 3', '%': '0 8 4', _: '0 8 5', '>': '0 8 6', '?': '0 8 7', ':': '8 2', '#': '8 3', '@': '8 4', "'": '8 5', '=': '8 6', '"': '8 7' };
+  function rowsFor(ch) {
+    const c = ch.charCodeAt(0); let k = '';
+    if (ch >= '0' && ch <= '9') k = ch;
+    else if (ch >= 'A' && ch <= 'I') k = '12 ' + (c - 64);
+    else if (ch >= 'J' && ch <= 'R') k = '11 ' + (c - 73);
+    else if (ch >= 'S' && ch <= 'Z') k = '0 ' + (c - 81);
+    else k = SPECIAL[ch] || '';
+    return k ? k.split(' ').map(r => ROWS.indexOf(r)) : [];
   }
-  const BOOT_LINES = [
-    ["Ciprian's String Theatre (c) 2026 Ciprian-Minodor Mitoceanu", 'hi'],
-    ['Checking the strings: 31 strings, 0 knots. OK', ''],
-    ['Cutting out the cast: 62 paper pieces, 24 brass split pins, 10 googly eyes. OK', ''],
-    ['Detecting compute: 1x hamster (Gus), wheel at 3 rpm. OK', ''],
-    ['Mounting dataset: life_so_far/ (Botoșani -> Bucharest, mostly unlabeled)', ''],
-    ['Optimizer: AdamW. Glue stick: enabled. Rehearsing for 100 epochs.', 'hi']
-  ];
-  const JOKES = {
-    8: "epoch 8: model thinks Prolog is a fantasy language. It isn't wrong.",
-    17: 'epoch 17: learned Python, learned C++, learned to stop arguing with the compiler.',
-    26: 'epoch 26: gradient exploded. Gus put it out.',
-    35: 'epoch 35: overfitting on olympiad problems. Applying dropout (went outside).',
-    44: 'epoch 44: started a web agency mid-epoch, as one does.',
-    50: 'epoch 50: halfway there. The puppets are stretching.',
-    61: 'epoch 61: val_loss went up. Panicked. It went back down.',
-    72: 'epoch 72: fine-tuning on fantasy movie marathons. Wizard probability rising.',
-    83: 'epoch 83: learned to cook. Validation loss: delicious.',
-    91: 'epoch 91: early stopping suggested. Ignored. Stubbornness is a feature.',
-    97: 'epoch 97: tangled strings detected. Untangling. Do not touch the hamster.'
-  };
+  CST.cardCode = rowsFor;
 
-  /* ---- metrics ---- */
-  const r = CST.px.rng(1403);
-  const hist = [];
-  function metrics(e) {
-    const noise = (r() - 0.5) * 0.05 * (1 - e / 110);
-    const loss = 2.36 * Math.exp(-e / 17) + 0.055 + noise;
-    const val = loss + 0.07 * Math.exp(-e / 38) + 0.018 + 0.06 * Math.exp(-((e - 61) * (e - 61)) / 26);
-    const acc = e >= 100 ? 0.997 : 0.09 + 0.9 * (1 - Math.exp(-e / 19));
-    return { loss, val, acc };
+  /* ---- the card: manila, one corner cut off, the digits 0-9 printed down every column ---- */
+  let W = 0, H = 0, dpr = 1, N = 40, G = null, punched = 0, stamped = false;
+  function layout() {
+    W = card.clientWidth; H = card.clientHeight; N = W < 560 ? 30 : 40;
+    dpr = CST.hidpi(cv, W, H, 2);
+    const x0 = W * 0.045, x1 = W * 0.955, y0 = H * 0.2, y1 = H * 0.92;
+    G = { x0, x1, y0, y1, cw: (x1 - x0) / N, rh: (y1 - y0) / 12 };
   }
-  const pad = n => String(n).padStart(3, '0');
-
-  /* ---- loss curve: crayon on graph paper ---- */
-  const lx = lossC.getContext('2d'); let LW = 0, LH = 0, ldpr = 1;
-  function sizeLoss() { LW = Math.max(60, lossC.clientWidth); LH = Math.max(30, lossC.clientHeight); ldpr = CST.hidpi(lossC, LW, LH, 2); }
-  function drawLoss() {
-    const Pp = CST.paper, W = LW, H = LH; lx.setTransform(ldpr, 0, 0, ldpr, 0, 0);
-    lx.fillStyle = '#fbf6ea'; lx.fillRect(0, 0, W, H);
-    lx.strokeStyle = 'rgba(61,111,191,.22)'; lx.lineWidth = 1;
-    for (let x = 6; x < W; x += 8) { lx.beginPath(); lx.moveTo(x + 0.5, 0); lx.lineTo(x + 0.5, H); lx.stroke(); }
-    for (let y = 6; y < H; y += 8) { lx.beginPath(); lx.moveTo(0, y + 0.5); lx.lineTo(W, y + 0.5); lx.stroke(); }
-    const yv = v => H - 5 - Math.min(H - 10, (Math.log(v + 0.02) - Math.log(0.05)) / (Math.log(2.6) - Math.log(0.05)) * (H - 10));
-    const xs = e => 4 + (e / 100) * (W - 9);
-    [['val', '#3d6fbf'], ['loss', '#d8483e']].forEach(([k, c], j) => {
-      const pts = hist.map(h => [xs(h.e), yv(h[k])]); if (pts.length < 2) return;
-      if (Pp) Pp.crayon(lx, pts, c, 2.2, { seed: 5 + j, passes: 1, alpha: 0.9 }); else { lx.strokeStyle = c; lx.lineWidth = 2; lx.beginPath(); pts.forEach((p, i) => i ? lx.lineTo(p[0], p[1]) : lx.moveTo(p[0], p[1])); lx.stroke(); }
+  const hole = (c, r) => ({ x: G.x0 + (c + 0.5) * G.cw, y: G.y0 + (r + 0.5) * G.rh, w: G.cw * 0.42, h: G.rh * 0.6 });
+  function rr(c, px, py, w, h, r) { c.beginPath(); if (c.roundRect) c.roundRect(px, py, w, h, r); else c.rect(px, py, w, h); }
+  function drawCard() {
+    x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+    const k = H * 0.15, shape = Pp.cut([[k, 1.5], [W - 1.5, 1.5], [W - 1.5, H - 1.5], [1.5, H - 1.5], [1.5, k]], { amp: 0.8, step: 8, seed: 11, nick: 0.02 });
+    Pp.piece(x, shape, '#f3e6c4', { grain: 0.75, edge: 0.55 });
+    x.save(); Pp.trace(x, shape); x.clip();
+    x.fillStyle = 'rgba(216,72,62,.9)'; x.fillRect(0, 0, W, Math.max(3, H * 0.03));
+    const ink = 'rgba(64,74,150,', fs = Math.max(5.5, Math.min(G.cw * 0.56, G.rh * 0.64));
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = `600 ${fs}px Mali, sans-serif`; x.fillStyle = ink + '.55)';
+    for (let c = 0; c < N; c++) for (let d = 0; d <= 9; d++) { const h = hole(c, d + 2); x.fillText(String(d), h.x, h.y + fs * 0.06); }
+    x.font = `600 ${fs * 0.48}px Mali, sans-serif`; x.fillStyle = ink + '.42)';
+    for (let c = 0; c < N; c++) { const h = hole(c, 2); x.fillText(String(c + 1), h.x, h.y + G.rh * 0.52); }
+    x.strokeStyle = ink + '.22)'; x.lineWidth = 1; x.beginPath(); x.moveTo(G.x0, G.y0 - 1.5); x.lineTo(G.x1, G.y0 - 1.5); x.stroke();
+    x.font = `700 ${Math.max(7, H * 0.036)}px Mali, sans-serif`; x.textAlign = 'right'; x.fillStyle = ink + '.62)';
+    x.fillText("Ciprian's String Theatre", W * 0.97, H * 0.962);
+    x.restore();
+  }
+  /* punch one column: real holes (the curtain shows through), the character printed above, chads set loose */
+  function punch(c, quiet) {
+    const ch = LINE[c], rows = rowsFor(ch);
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    rows.forEach(r => {
+      const h = hole(c, r), rad = Math.min(h.w, h.h) * 0.28;
+      x.save(); x.globalCompositeOperation = 'destination-out'; rr(x, h.x - h.w / 2, h.y - h.h / 2, h.w, h.h, rad); x.fill(); x.restore();
+      x.strokeStyle = 'rgba(110,78,40,.5)'; x.lineWidth = 1; rr(x, h.x - h.w / 2 - 0.6, h.y - h.h / 2 - 0.6, h.w + 1.2, h.h + 1.2, rad); x.stroke();
+      if (!quiet) chad(h);
     });
+    if (ch !== ' ') {
+      const h = hole(c, 0), fs = Math.min(G.cw * 0.95, H * 0.085), j = Pp.rng(31 + c);
+      x.save(); x.translate(h.x, H * 0.115 + (j() - 0.5) * fs * 0.12); x.rotate((j() - 0.5) * 0.12);
+      x.font = `700 ${fs}px Mali, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#2b2420'; x.fillText(ch, 0, 0);
+      x.restore();
+    }
+    return rows.length;
   }
 
-  /* ---- the denoising sample: the lead actor emerges from noise ---- */
-  const sx = sample.getContext('2d');
-  const base = (function () {
-    const c = CST.px.canvas(32, 32), x = c.getContext('2d'); x.fillStyle = '#efe4cc'; x.fillRect(0, 0, 32, 32);
-    CST.px.draw(x, 'CIP_FACE', 0, 0); return x.getImageData(0, 0, 32, 32);
-  })();
-  const out = sx.createImageData(32, 32);
-  function drawSample(sigma) {
-    const b = base.data, o = out.data, amp = 255 * 1.25;
-    for (let i = 0; i < b.length; i += 4) {
-      for (let k = 0; k < 3; k++) { const n = (Math.random() + Math.random() + Math.random() - 1.5) * amp; const v = b[i + k] * (1 - sigma) + (b[i + k] + n) * sigma; o[i + k] = v < 0 ? 0 : v > 255 ? 255 : v; }
-      o[i + 3] = 255;
-    }
-    sx.putImageData(out, 0, 0);
+  /* ---- the rubber stamp: red ink that never quite covers ---- */
+  function drawStamp() {
+    const sw = stampC.clientWidth, sh = stampC.clientHeight, d = CST.hidpi(stampC, sw, sh, 2), s = stampC.getContext('2d');
+    s.setTransform(d, 0, 0, d, 0, 0); s.clearRect(0, 0, sw, sh);
+    const red = '#c9303a', lw = Math.max(2, sh * 0.06);
+    s.strokeStyle = red; s.lineWidth = lw; rr(s, lw, lw, sw - lw * 2, sh - lw * 2, sh * 0.16); s.stroke();
+    s.lineWidth = lw * 0.45; rr(s, lw * 2.6, lw * 2.6, sw - lw * 5.2, sh - lw * 5.2, sh * 0.1); s.stroke();
+    s.fillStyle = red; s.font = `800 ${sh * 0.42}px Sniglet, Mali, sans-serif`; s.textAlign = 'center'; s.textBaseline = 'middle'; s.fillText('ADMIT ONE', sw / 2, sh * 0.54, sw * 0.8);
+    s.globalCompositeOperation = 'destination-out'; s.globalAlpha = 0.5; s.fillStyle = Pp.grain(s); s.fillRect(0, 0, sw, sh);
+    const r = Pp.rng(77); s.globalAlpha = 0.85; s.fillStyle = '#000'; for (let i = 0; i < 26; i++) { s.beginPath(); s.arc(r() * sw, r() * sh, 0.6 + r() * 1.8, 0, 7); s.fill(); }
+    s.globalCompositeOperation = 'source-over'; s.globalAlpha = 1;
   }
 
-  /* ---- sequence ---- */
-  let ep = 0, raf = 0, done = false, t0 = 0;
-  const T = 4300;
-  const ease = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
-  function setEpoch(e) {
-    for (let k = ep + 1; k <= e; k++) {
-      const m = metrics(k); hist.push({ e: k, loss: m.loss, val: m.val });
-      if (JOKES[k]) line(JOKES[k], 'hi');
-      else if (k % 5 === 0 || k === 1) { const fill = Math.round(k / 10); line(`Epoch ${pad(k)}/100 [${'='.repeat(fill)}${k < 100 ? '>' : ''}${' '.repeat(10 - fill)}] loss ${m.loss.toFixed(4)}`, ''); }
+  /* ---- chads: the little rectangles of card, falling like paper does ---- */
+  const chads = new Ph.Flutter({ floor: 1e9, g: 760 });
+  let fxW = 0, fxH = 0, fxd = 1;
+  function sizeFx() { fxW = win.innerWidth; fxH = win.innerHeight; fxd = CST.hidpi(fx, fxW, fxH, 2); chads.floor = fxH - 8; chads.left = 0; chads.right = fxW; }
+  function chad(h) {
+    const r = card.getBoundingClientRect(), sx = r.width / W, sy = r.height / H;
+    chads.add({ x: r.left + h.x * sx, y: r.top + h.y * sy, vx: (Math.random() - 0.5) * 80, vy: 30 + Math.random() * 70, cw: h.w * sx, ch: h.h * sy, keep: 5 });
+  }
+  function drawChads() {
+    fxx.setTransform(fxd, 0, 0, fxd, 0, 0); fxx.clearRect(0, 0, fxW, fxH);
+    for (const p of chads.items) {
+      fxx.save(); fxx.translate(p.x, p.y); fxx.rotate(p.a); fxx.scale(1, Math.max(0.12, Math.abs(Math.cos(p.flip))));
+      fxx.fillStyle = '#f3e6c4'; fxx.fillRect(-p.cw / 2, -p.ch / 2, p.cw, p.ch);
+      fxx.strokeStyle = 'rgba(110,78,40,.45)'; fxx.lineWidth = 0.8; fxx.strokeRect(-p.cw / 2, -p.ch / 2, p.cw, p.ch);
+      fxx.restore();
     }
-    ep = e;
-    const m = metrics(e);
-    elLeft.textContent = 100 - e; elEp.textContent = e; bar.style.width = e + '%';
-    M.loss.textContent = m.loss.toFixed(3); M.val.textContent = m.val.toFixed(3); M.acc.textContent = m.acc.toFixed(3);
-    drawLoss();
   }
-  function frame(now) {
-    if (done) return;
-    if (!t0) t0 = now;
-    const p = Math.min(1, (now - t0) / T);
-    const e = Math.min(100, Math.floor(ease(p) * 100));
-    if (e !== ep) setEpoch(e);
-    drawSample(Math.pow((100 - e) / 100, 1.15));
-    if (p >= 1) return converge();
-    raf = requestAnimationFrame(frame);
+
+  /* ---- the card hangs on two strings: it drops in on a spring, swings like a pendulum, jolts at every punch ---- */
+  const drop = { x: -1.3 * win.innerHeight, v: 0 }, swing = { x: 0, v: 0 };
+  let target = 0, flying = false, done = false, raf = 0, last = 0, t0 = 0;
+  function moveCard(dt) {
+    Ph.spring(drop, target, flying ? 70 : 85, flying ? 3 : 10, dt);
+    Ph.spring(swing, 0, 5.5, 0.9, dt);
+    card.style.transform = `translate3d(0,${drop.x.toFixed(1)}px,0) rotate(${swing.x.toFixed(4)}rad)`;
   }
-  let paper = null;
-  function converge(fast) {
-    if (done) return; done = true; cancelAnimationFrame(raf);
-    if (ep < 100) setEpoch(100);
-    drawSample(0);
-    line('Converged. val_acc 0.997 (suspiciously high, performing anyway).', 'hi');
-    line('Saving checkpoint: ciprian-final.ckpt ... OK', '');
-    line('Places, please! Raising the curtain ...', 'hi');
-    elLeft.parentNode.textContent = 'Places, please!';
-    CST.sfx('power');
-    const reduced = CST.reduced();
-    setTimeout(() => {
-      if (reduced) { root.classList.remove('booting'); doc.dispatchEvent(new CustomEvent('cst:curtains')); finish(); return; }
-      box.classList.add('is-flying'); CST.sfx('pluck');
-      setTimeout(() => {
-        root.classList.remove('booting'); CST.sfx('whoosh');
-        doc.dispatchEvent(new CustomEvent('cst:curtains'));
-        setTimeout(() => { box.classList.remove('is-flying'); finish(); CST.sfx('tada'); if (paper) { paper.destroy(); paper = null; } }, 1400);
-      }, 560);
-    }, fast ? 300 : 800);
-  }
-  function skip(e) { if (done) return; if (e) e.preventDefault(); converge(true); }
-  skipBtn.addEventListener('click', skip);
-  doc.addEventListener('keydown', function onKey(e) {
-    if (done) { doc.removeEventListener('keydown', onKey); return; }
-    if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') skip(e);
+  card.addEventListener('pointerdown', e => { // give it a push
+    const r = card.getBoundingClientRect(); swing.v += (e.clientX < r.left + r.width / 2 ? 1 : -1) * 0.12; drop.v += 40; CST.sfx('pluck');
   });
 
+  const START = 0.62, GAP = 0.064; // seconds: when the keypunch starts, and how long each column takes
+  function frame(now) {
+    const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now; if (!t0) t0 = now;
+    const t = (now - t0) / 1000;
+    if (!done) {
+      const due = Math.min(LINE.length, Math.max(0, Math.floor((t - START) / GAP) + 1));
+      while (punched < due) { if (punch(punched)) { CST.sfx('click'); swing.v += (Math.random() - 0.5) * 0.035; drop.v += 26; } punched++; }
+      if (punched >= LINE.length && t > START + LINE.length * GAP + 0.12) converge();
+    }
+    moveCard(dt); chads.step(dt); drawChads();
+    raf = requestAnimationFrame(frame);
+  }
+  function stamp() {
+    if (stamped) return; stamped = true; drawStamp(); stampC.classList.add('is-on');
+    setTimeout(() => { drop.v += 120; swing.v += 0.04; CST.sfx('gavel'); }, 120);
+    status.textContent = 'Ticket stamped. The curtain is going up.';
+  }
+  function converge(fast) { // every column punched: stamp it, then fly it out
+    if (done) return; done = true;
+    while (punched < LINE.length) punch(punched++, fast);
+    setTimeout(stamp, fast ? 40 : 100);
+    setTimeout(flyOut, fast ? 480 : 760);
+  }
+  function flyOut() {
+    flying = true; target = -1.6 * win.innerHeight; box.classList.add('is-flying', 'is-lingering'); CST.sfx('pluck');
+    setTimeout(() => {
+      root.classList.remove('booting'); CST.sfx('whoosh');
+      doc.dispatchEvent(new CustomEvent('cst:curtains'));
+      setTimeout(() => { finish(); CST.sfx('tada'); cancelAnimationFrame(raf); box.classList.remove('is-flying', 'is-lingering'); }, 1400);
+    }, 560);
+  }
+  function skip(e) { if (e) e.preventDefault(); if (!done) converge(true); }
+  skipBtn.addEventListener('click', skip);
+  doc.addEventListener('keydown', function onKey(e) {
+    if (flying) { doc.removeEventListener('keydown', onKey); return; }
+    if (e.key === 'Enter' || e.key === 'Escape' || e.key === ' ') skip(e);
+  });
+  addEventListener('resize', () => { if (flying || !G) return; layout(); drawCard(); for (let c = 0; c < punched; c++) punch(c, true); sizeFx(); if (stamped) drawStamp(); });
+
   function start() {
-    sizeLoss(); drawLoss(); drawSample(1);
-    if (CST.gl && CST.gl.pixels) { paper = CST.gl.pixels(sample, { seed: 2.3 }); if (paper) paper.start(); }
+    layout(); drawCard(); sizeFx();
+    card.style.transformOrigin = '50% ' + Math.round(-win.innerHeight * 0.6) + 'px';
     skipBtn.focus({ preventScroll: true });
-    if (CST.reduced()) { BOOT_LINES.forEach(l => line(l[0], l[1])); setEpoch(100); return converge(); }
-    let i = 0;
-    (function bootLine() {
-      if (done) return;
-      if (i < BOOT_LINES.length) { line(BOOT_LINES[i][0], BOOT_LINES[i][1]); i++; drawSample(1); setTimeout(bootLine, 110); }
-      else raf = requestAnimationFrame(frame);
-    })();
+    if (CST.reduced()) { // no motion: show the finished ticket, then go straight to the stage
+      done = true; for (let c = 0; c < LINE.length; c++) punch(c, true); punched = LINE.length;
+      drop.x = 0; card.style.transform = 'none'; drawStamp(); stampC.classList.add('is-on'); stamped = true;
+      status.textContent = 'Ticket stamped. The curtain is going up.';
+      setTimeout(() => { root.classList.remove('booting'); doc.dispatchEvent(new CustomEvent('cst:curtains')); finish(); }, 900);
+      return;
+    }
+    swing.v = 0.16;
+    raf = requestAnimationFrame(frame);
   }
   if (doc.fonts && doc.fonts.ready) Promise.race([doc.fonts.ready, new Promise(r2 => setTimeout(r2, 600))]).then(start); else start();
 })();

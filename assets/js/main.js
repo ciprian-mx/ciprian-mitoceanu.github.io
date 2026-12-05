@@ -109,7 +109,7 @@
   /* ---------- Kitchen ---------- */
   const COOK = ['Added salt. Validation loss: delicious.', 'Stirred clockwise, then counter-clockwise, for balance.', 'Tasted it. Needs garlic. Everything needs garlic.', 'Simmering. Like my research, only faster.', 'Burned the onions. Rolling back to the last checkpoint.', 'Plated it and took a photo. Ate it before the photo loaded.', 'Second breakfast is served.'];
   let ci = 0;
-  CST.cook = () => { CST.toast(COOK[ci++ % COOK.length], 'assets/img/icons/pot.png'); CST.sfx('drip'); if (CST.stage && CST.stage.puppets.chef) CST.stage.puppets.chef.act('flip'); };
+  CST.cook = () => { CST.toast(COOK[ci++ % COOK.length], 'assets/img/icons/pot.png'); CST.sfx('drip'); };
   doc.addEventListener('click', e => { if (e.target.closest('[data-cook]')) CST.cook(); });
 
   /* ---------- Copy email ---------- */

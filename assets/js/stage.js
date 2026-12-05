@@ -21,25 +21,27 @@
       { t: 'I wanted to trade everything. A YAML file said no.' },
       { t: 'I am a tissue box with ambitions.' }
     ],
-    wizard: [
-      { t: 'Minodor? Sounds like one of us.' },
-      { t: 'You shall not push to main!' },
-      { t: "He's watched our films more times than he's opened his lecture notes." },
-      { t: 'My beard is cotton wool. My powers are real.' }
+    duck: [
+      { t: "Explain your code to me, line by line. I won't interrupt. I'm rubber." },
+      { t: 'Quack. Translation: did you check for an off-by-one?' },
+      { t: 'Half his bugs got fixed while he was explaining them to me. I take full credit.' },
+      { t: "I'm the most senior engineer in this theatre. I just never say anything in meetings." }
     ],
-    chef: [
-      { t: 'Taste, adjust, repeat. Same loop as gradient descent.' },
-      { t: "You can't git revert a risotto." },
-      { t: 'Second breakfast is served. The pancake is paper, sadly.' }
+    pc: [
+      { t: 'Loading a witty remark... 99%... 99%... 99%...' },
+      { t: 'I ran his first Hello, World. Proudest moment of my career.' },
+      { t: 'Every time he trains a model on me, my fan sounds like a hairdryer.' },
+      { t: 'Want to race some sorting algorithms? I promise not to overheat.', a: { label: 'Play Sort race', game: 'sortrace' } }
     ],
-    footballer: [
-      { t: 'His penalties were predictable, so he built a goalkeeper that learns them.', a: { label: 'Take a penalty', game: 'penalty' } },
-      { t: 'Watch the ball. It has its own physics engine. Well, ten lines of one.' },
-      { t: 'Number 10, because playmakers pull the strings too.' }
+    bug: [
+      { t: "I'm not a bug. I'm an undocumented feature." },
+      { t: 'Works on my machine.' },
+      { t: 'My great-great-grandma got stuck in a relay in 1947. Computers have had bugs ever since.' },
+      { t: 'I kick bits around all day. Think you can get a ball past a goalkeeper that learns?', a: { label: 'Take a penalty', game: 'penalty' } }
     ]
   };
-  const TRICK = { ciprian: 'conduct', bot: 'dance', wizard: 'cast', chef: 'flip', footballer: 'kick' };
-  const SOUND = { ciprian: 'tada', bot: 'blip', wizard: 'bell', chef: 'drip', footballer: 'thud' };
+  const TRICK = { ciprian: 'conduct', bot: 'dance', duck: 'quack', pc: 'boot', bug: 'kick' };
+  const SOUND = { ciprian: 'tada', bot: 'blip', duck: 'quack', pc: 'boot', bug: 'scuttle' };
   const quipAt = {};
 
   let world = null, ball = null, P = {}, region = null, floorY = 0, backY = 0, frontY = 0, cw = 0, topY = 0, rodY = 0;
@@ -146,9 +148,8 @@
     /* -- curtains: a pencil rod and two felt curtains -- */
     S.paint('curtain', x => { Sc.pencil(x, cw - 6, W - cw + 6, rodY, narrow ? 9 : 12); });
     const len = frontY - rodY + 4, rows = 20, cols = narrow ? 11 : 15, open = entered || !booting() ? 1 : 0;
-    const L = S.cloth({ side: -1, edge: cw + 2, mid: W / 2 + 10, top: rodY + 2, length: len, cols, rows, gather: gatherK, open, color: [196, 44, 54], trim: '#f6c445', trimW: 2.6, rings: 2.6 });
-    const R = S.cloth({ side: 1, edge: W - cw - 2, mid: W / 2 - 10, top: rodY + 2, length: len, cols, rows, gather: gatherK, open, color: [196, 44, 54], trim: '#f6c445', trimW: 2.6, rings: 2.6 });
-    L.floor = R.floor = frontY + 2;
+    const L = S.cloth({ side: -1, edge: cw + 2, mid: W / 2 + 10, top: rodY + 2, length: len, cols, rows, gather: gatherK, open, color: [196, 44, 54], trim: '#f6c445', trimW: 2.6, rings: 2.6, floor: frontY + 2 });
+    const R = S.cloth({ side: 1, edge: W - cw - 2, mid: W / 2 - 10, top: rodY + 2, length: len, cols, rows, gather: gatherK, open, color: [196, 44, 54], trim: '#f6c445', trimW: 2.6, rings: 2.6, floor: frontY + 2 });
     for (let i = 0; i < 110; i++) { L.step(1 / 60); R.step(1 / 60); }
 
     /* -- the front: a cardboard proscenium with a cut-out window, and bottle-cap footlights -- */
@@ -174,12 +175,12 @@
     world = new M.World({ g: 640 });
     const add = (kind, fx, o) => world.add(new M.Puppet(kind, Object.assign({ x: x0 + rw * fx, floor: floorY, u, stringLen: SL, seed: Math.random() * 10 }, o || {})));
     P = {};
-    P.wizard = add('wizard', 0.1, { u: u * 0.94 });
+    P.duck = add('duck', 0.1, { u: u * 0.92 });
     P.ciprian = add('ciprian', 0.38); P.ciprian.holdsBar = true;
     P.bot = world.add(new M.Puppet('bot', { x: 0, floor: floorY, u: u * 0.48, seed: 2, dangle: 6, autoLen: true, parent: { puppet: P.ciprian, point: 'haR', dx: 0, dy: 1 } }));
-    P.chef = add('chef', 0.7, { u: u * 0.95 });
-    P.footballer = add('footballer', 0.93);
-    ball = new M.Ball(P.footballer.home.x - 14 * u, floorY - 5.2 * u, 5.2 * u);
+    P.pc = add('pc', 0.7, { u: u * 0.95 });
+    P.bug = add('bug', 0.93, { u: u * 0.92 });
+    ball = new M.Ball(P.bug.home.x - 14 * u, floorY - 5.2 * u, 5.2 * u);
     world.settle(360);
     trapPos();
     // only this band of the cast layer ever changes, so only this band is re-uploaded to the GPU each frame
@@ -201,11 +202,11 @@
   }
   function hideCast() {
     const dy = -region.H * 1.1; dropping = [];
-    ['wizard', 'ciprian', 'chef', 'footballer'].forEach(k => { const p = P[k]; p.shift(0, dy); if (k === 'ciprian') P.bot.shift(0, dy); p.drag = { x: p.bar.x, y: p.bar.y }; dropping.push({ p, off: -dy, from: -dy, delay: 0, dur: 1 }); });
+    ['duck', 'ciprian', 'pc', 'bug'].forEach(k => { const p = P[k]; p.shift(0, dy); if (k === 'ciprian') P.bot.shift(0, dy); p.drag = { x: p.bar.x, y: p.bar.y }; dropping.push({ p, off: -dy, from: -dy, delay: 0, dur: 1 }); });
   }
   function dropIn() {
     entered = true;
-    const delays = { wizard: 1.1, ciprian: 1.35, chef: 1.55, footballer: 1.7 };
+    const delays = { duck: 1.1, ciprian: 1.35, pc: 1.55, bug: 1.7 };
     dropping.forEach(d => { d.t0 = world.t + delays[d.p.kind]; d.dur = 1.3; });
     cue(3.1, () => { if (P.ciprian) P.ciprian.act('hop'); });
   }
@@ -235,15 +236,15 @@
     }
     lower();
     const wt = world.t; world.step(dt); runCues(world.t - wt);
-    const u = P.footballer.u, f = P.footballer;
+    const u = P.bug.u, f = P.bug;
     if (f.action && f.kicked === false) {
       const ft = f.pts.ftR, vxf = (ft.x - ft.px) * 120;
-      if (Math.hypot(ft.x - ball.x, ft.y - ball.y) < ball.r + 7 * u && Math.abs(vxf) > 20) { f.kicked = true; ball.vx = -(260 + Math.random() * 160) * u / 2.4; ball.vy = -(300 + Math.random() * 120) * u / 2.4; CST.sfx('thud'); }
+      if (Math.hypot(ft.x - ball.x, ft.y - ball.y) < ball.r + 7 * u && Math.abs(vxf) > 20) { f.kicked = true; ball.vx = -(260 + Math.random() * 160) * u / 2.4; ball.vy = -(300 + Math.random() * 120) * u / 2.4; ball.flip(); CST.sfx('coin'); }
     }
     ball.step(dt, 1500 * u / 2.4, floorY - 0.5, region.x0 - 30, region.x1 + 20);
     const far = Math.abs(ball.x - (f.home.x - 14 * u)) > 30 * u;
     if (far && Math.abs(ball.vx) < 4 && ball.vy === 0) { ballRest += dt; if (ballRest > 2.5) { ball.vx = Math.sign(f.home.x - 14 * u - ball.x) * 110 * u / 2.4; ballRest = 0; } } else ballRest = 0;
-    if (Math.abs(ball.vx) > 60) ['wizard', 'ciprian', 'chef'].forEach(k => { const p = P[k], b = p.pts; if (!p.action && Math.abs(ball.x - (b.ftL.x + b.ftR.x) / 2) < 12 * p.u && ball.y > b.knL.y) { p.act('hop'); ball.vx *= -0.5; } });
+    if (Math.abs(ball.vx) > 60) ['duck', 'ciprian', 'pc'].forEach(k => { const p = P[k], b = p.pts; if (!p.action && Math.abs(ball.x - (b.ftL.x + b.ftR.x) / 2) < 12 * p.u && ball.y > b.knL.y) { p.act('hop'); ball.vx *= -0.5; } });
     // a hard ball knocks the scenery about
     if (Math.abs(ball.vx) > 80 && ball.y < floorY - 20) S.items.forEach(it => { if (it.kind === 'wobble' && Math.abs(it.x - ball.x) < 30) it.w += ball.vx * 0.004; });
     if (gus) gus.t += dt;
@@ -267,7 +268,7 @@
     }
     const L = CST.lamp, rr = S.rect, so = { x: 0, y: 0 };
     if (rr) { const cxm = region.W / 2, dx = cxm - (L.x - rr.left), dy = region.H * 0.6 - (L.y - rr.top), d = Math.hypot(dx, dy) || 1; so.x = dx / d * 1.6 * P.ciprian.u; so.y = Math.max(0.6, dy / d) * 1.8 * P.ciprian.u; }
-    [P.wizard, P.chef, P.ciprian, P.bot, P.footballer].forEach(p => p.draw(x, { shadow: so, atop: !!S.gl }));
+    [P.duck, P.pc, P.ciprian, P.bot, P.bug].forEach(p => p.draw(x, { shadow: so, atop: !!S.gl }));
     ball.draw(x);
   }
   function after() { placeOverlays(); }
@@ -282,7 +283,7 @@
     if (speaker && bubble.classList.contains('is-on')) {
       const h = speaker.pts.head, R = speaker.look.headR * speaker.u, bw = bubble.offsetWidth, bh = bubble.offsetHeight;
       let left = Math.max(10, Math.min(region.W - bw - 10, h.x - bw * 0.35));
-      let top = h.y - R - (speaker.kind === 'wizard' ? 28 * speaker.u : speaker.kind === 'chef' ? 16 * speaker.u : 6 * speaker.u) - bh - 12;
+      let top = h.y - R - (speaker.kind === 'bug' ? 22 * speaker.u : speaker.kind === 'duck' ? 8 * speaker.u : 6 * speaker.u) - bh - 12;
       const minTop = region.W <= 900 ? region.top - 8 : CST.headerH() + 50;
       const below = top < minTop; if (below) top = h.y + R + 14;
       bubble.classList.toggle('is-below', below);
@@ -312,8 +313,10 @@
     if (!CST.reduced()) {
       p.act(TRICK[kind]);
       if (kind === 'ciprian') P.bot.act('dance');
-      if (kind === 'wizard') { const r = cv.getBoundingClientRect(), h = P.wizard.pts.haR; if (CST.sparks) CST.sparks(r.left + h.x, r.top + h.y - 36 * P.wizard.u, 14, ['#bff7ff', '#f6c445', '#ffffff']); S.items.forEach(it => { if (it.kind === 'hang') it.w += (Math.random() - 0.5) * 1.6; }); }
-      if (kind === 'footballer' && Math.hypot(ball.x - p.pts.ftR.x, ball.y - p.pts.ftR.y) > 30 * p.u) p.act('juggle');
+      const r = cv.getBoundingClientRect(), hd = p.pts.head;
+      if (kind === 'duck' && CST.sparks) CST.sparks(r.left + hd.x, r.top + hd.y, 12, ['#f6c445', '#fde9a6', '#fbf6ea']);
+      if (kind === 'pc' && CST.sparks) CST.sparks(r.left + hd.x, r.top + hd.y, 14, ['#79ffb4', '#3d6fbf', '#fbf6ea']);
+      if (kind === 'bug' && Math.hypot(ball.x - p.pts.ftR.x, ball.y - p.pts.ftR.y) > 30 * p.u) p.act('scuttle');
       if (p.eyes) p.eyes.forEach(e => e.kick((Math.random() - 0.5) * 300, -200));
     }
     CST.sfx(SOUND[kind]);
@@ -326,6 +329,10 @@
   function pick(pt) { if (P.bot && P.bot.hit(pt.x, pt.y)) return P.bot; return world.pick(pt.x, pt.y); }
   function down(S, pt, e) {
     if (inCurtainFront(pt)) return false;
+    if (Math.hypot(pt.x - ball.x, pt.y - ball.y) < ball.r + 8) { // flip the bit
+      ball.flip(); ball.vy = -(240 + Math.random() * 80) * ball.r / 5.2; ball.vx += (Math.random() - 0.5) * 120; CST.sfx('coin');
+      if (hint) hint.classList.add('is-gone'); return true;
+    }
     const hit = pick(pt);
     if (!hit) {
       if (S.hitItem(pt.x, pt.y)) return false; // scenery first: let the stage grab the moon or the star
@@ -347,7 +354,7 @@
       if (Math.hypot(pt.x - drag.sx, pt.y - drag.sy) > 6) drag.moved = true;
       return;
     }
-    const hot = !!pick(pt) || !!S.hitItem(pt.x, pt.y) || S.cloths.some(c => c.contains(pt.x, pt.y));
+    const hot = !!pick(pt) || !!S.hitItem(pt.x, pt.y) || S.cloths.some(c => c.contains(pt.x, pt.y)) || Math.hypot(pt.x - ball.x, pt.y - ball.y) < ball.r + 8;
     S.cv.classList.toggle('is-grab', hot);
   }
   function up(S, pt, e) {
@@ -387,12 +394,12 @@
     if (CST.reduced()) { entered = true; S.resize(true); S.cloths.forEach(c => c.setOpen(1)); world.settle(120); S.still(); return; }
     opening = { t0: S.t + 0.15, dur: 1.9 }; CST.sfx('whoosh');
     dropIn();
-    cue(3.3, () => say('wizard', { t: CST.finePointer ? 'Psst. Grab us by the body and drag us around. Pluck our strings, poke the curtains, swing the moon.' : 'Tap any of us. We all have opinions. The moon has one too.' }));
+    cue(3.3, () => say('duck', { t: CST.finePointer ? 'Psst. Grab us by the body and drag us around. Pluck our strings, poke the curtains, swing the moon.' : 'Tap any of us. We all have opinions. The moon has one too.' }));
   });
 
   S.resize(true);
   if (!booting()) entered = true;
   if (CST.reduced()) { world.settle(120); S.cloths.forEach(c => c.setOpen(1)); S.still(); } else S.start();
-  CST.stage = { perform, say, get puppets() { return P; }, engine: S };
+  CST.stage = { perform, say, get puppets() { return P; }, get bit() { return ball; }, engine: S };
   void curtainsAt;
 })();

@@ -130,6 +130,9 @@
     drip: [['sine', 700, 1500, 0, 0.09, 0.05]],
     zap: [['sawtooth', 1400, 180, 0, 0.16, 0.03]],
     thud: [['sine', 150, 55, 0, 0.14, 0.08]],
+    quack: [['sawtooth', 560, 330, 0, 0.11, 0.032], ['sawtooth', 520, 300, 0.14, 0.14, 0.028]],
+    boot: [['triangle', 523, 523, 0, 0.13, 0.045], ['triangle', 784, 784, 0.12, 0.13, 0.045], ['triangle', 1047, 1047, 0.24, 0.4, 0.045]],
+    scuttle: [['square', 1500, 2300, 0, 0.03, 0.02], ['square', 1650, 2450, 0.06, 0.03, 0.02], ['square', 1450, 2250, 0.12, 0.03, 0.02], ['square', 1700, 2500, 0.18, 0.03, 0.02]],
     boo: [['sawtooth', 180, 120, 0, 0.35, 0.03], ['sawtooth', 150, 100, 0.05, 0.35, 0.025]]
   };
   CST.sfx = function (name) {
@@ -366,7 +369,7 @@
         <dt>Eyes</dt><dd>Googly, with their own physics</dd>
         <dt>Lighting</dt><dd>One lamp (your pointer), WebGL shaders, soft shadows between every layer</dd>
         <dt>Curtains</dt><dd>Simulated felt that folds, gathers and can be poked</dd>
-        <dt>Rehearsal</dt><dd>100 epochs before every show</dd>
+        <dt>Tickets</dt><dd>Punched cards in real IBM 029 code, stamped by hand</dd>
         <dt>Built with</dt><dd>HTML, CSS and plain JavaScript. No frameworks were harmed.</dd>
         <dt>Fonts</dt><dd>Sniglet and Mali (SIL Open Font License)</dd>
       </dl>`

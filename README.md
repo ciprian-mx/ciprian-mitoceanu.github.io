@@ -2,13 +2,13 @@
 
 A shoebox puppet theatre made at the kitchen table: construction paper, cardboard, felt, yarn, popsicle sticks, brass split pins, googly eyes and crayon. The machines and AI agents perform on strings, and I hold the other end.
 
-The show starts after a rehearsal. A cardboard laptop hangs on two strings in front of the closed felt curtains and "trains" for 100 epochs while the lead actor denoises out of static as a mosaic of glued paper squares. Then the laptop flies out, the curtains part (a real cloth simulation) and the cast is lowered onto the stage: a wizard with a cotton-wool beard, a chef, a footballer, and me, working a little cardboard robot on its own strings.
+Your ticket is a punched card. It drops in on two strings in front of the closed felt curtains and a keypunch works across it, column by column. Every hole is the real IBM 029 card code for `10 PRINT "PLACES, PLEASE!"`, the felt shows through the holes, and the chads flutter to the floor. A rubber stamp admits you, the card is flown out, the curtains part (a real cloth simulation) and the cast is lowered onto the stage: a rubber debugging duck with a magnifying glass, an old beige computer whose mouse dangles from its hand, a bug that kicks a paper bit around, and me, working a little cardboard robot on its own strings.
 
 One lamp lights everything: your pointer. On the stage a WebGL shader lights the paper layers so each one casts soft shadows on the layers behind it. On the rest of the page, every loose piece of paper casts its shadow away from the lamp.
 
 Everything on the page can be touched:
 
-- **The stage.** Drag the puppets, pluck their strings, poke and pull the curtains, swing the moon and the stars on their threads, and flick the trees.
+- **The stage.** Drag the puppets, pluck their strings, poke and pull the curtains, swing the moon and the stars on their threads, flick the trees, and flip the bug's bit between 1 and 0.
 - **The page.** The nav tags hang from a bunting garland and swing. Cut-out letters hop. Cards hang from thumbtacks, and stickers can be picked up and thrown.
 - **The footer.** The curtain call ends with paper roses and confetti that flutters down.
 
@@ -36,7 +36,7 @@ After deploying, change the `og:image` meta tags in `index.html` and `websites.h
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The rehearsal (loader), the shoebox stage, then the programme: meet the puppeteer, the journey, the repertoire, in rehearsal, intermission games, the TV room teaser, backstage, the stage door, the curtain call |
+| `index.html` | The punched-card ticket (loader), the shoebox stage, then the programme: meet the puppeteer, the journey, the repertoire, in rehearsal, intermission games, the TV room teaser, backstage, the stage door, the curtain call |
 | `websites.html` | The TV room: 9 sites on a cardboard TV, a cardboard remote with bottle-cap buttons, and a wall of little TVs |
 | `404.html` | A cut-scene page in the same style |
 
@@ -45,10 +45,11 @@ After deploying, change the `og:image` meta tags in `index.html` and `websites.h
 | Layer | What it does |
 | --- | --- |
 | `assets/js/paper.js` | The craft box: hand-cut outlines, construction-paper fills with grain, crayon and marker strokes, tape, brass fasteners, popsicle sticks, thread, googly eyes (with pupil physics), and the cut-out letters for headings |
-| `assets/js/physics.js` | 3D Verlet cloth (the felt curtains), 2D rope (the bunting), falling-paper aerodynamics (confetti and paper trimmings), the lamp, and the "toys": springs and pendulums for DOM pieces (hover, brush, drag, fling, swing) |
-| `assets/js/gl.js` | Two WebGL shaders. The stage compositor lights flat paper layers as a diorama: soft shadows with penumbra from each layer onto the ones behind, lit cut edges, and per-pixel paper fibres, felt fuzz and cardboard grain. The pixel-paper shader turns low-resolution pixel canvases (games, the play-as-me world, the rehearsal portrait) into hand-cut paper mosaics |
+| `assets/js/physics.js` | 3D Verlet cloth (the felt curtains: a fixed 120 Hz clock, heavy damping, pleats that keep their side, and a remembered drape they spring back to), 2D rope (the bunting), falling-paper aerodynamics (confetti and paper trimmings), the lamp, and the "toys": springs and pendulums for DOM pieces (hover, brush, drag, fling, swing) |
+| `assets/js/gl.js` | Two WebGL shaders. The stage compositor lights flat paper layers as a diorama: soft shadows with penumbra from each layer onto the ones behind, lit cut edges, and per-pixel paper fibres, felt fuzz and cardboard grain. The pixel-paper shader turns low-resolution pixel canvases (games, the play-as-me world) into hand-cut paper mosaics |
 | `assets/js/paperstage.js` | The diorama engine both stages run on: layers at different heights, hanging and wobbly scenery with physics, cloth curtains, the lamp, a frame-time governor, and a 2D fallback |
-| `assets/js/marionette.js` | The puppets: a 14-point Verlet skeleton with six strings each, paper costumes (every limb a separate piece joined with a brass pin), googly eyes, tricks, and a plain paper back you see when they spin |
+| `assets/js/marionette.js` | The puppets: a 14-point Verlet skeleton with six strings each, paper costumes (every limb a separate piece joined with a brass pin), googly eyes, tricks, props (the duck's magnifying glass, the computer's mouse swinging on its cable as a pendulum), the bug's bit, and a plain paper back you see when they spin |
+| `assets/js/loader.js` | The punched-card ticket: IBM 029 card code, holes cut out of the canvas, chads with paper aerodynamics, the stamp, and a card that swings on its strings (push it) |
 
 Without WebGL, or with "Lamp and shadows" turned off in Settings, the stages draw in 2D with simple shadows. With reduced motion, everything is still and the journey becomes a plain list.
 
@@ -93,6 +94,7 @@ python tools/build_craft.py    # textures, sticker icons, cursors, favicons
 - The burrow at the end of the valley in the play-as-me world.
 - Channel 10 on the TV (or 0, 0).
 - Click the moon. It has a back.
+- Tap the computer. It reboots.
 
 ## Accessibility
 

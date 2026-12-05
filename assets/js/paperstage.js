@@ -178,10 +178,12 @@
   PaperStage.prototype.bindPointer = function () {
     const cv = this.cv, S = this;
     const local = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
-    let last = null, grab = null, curtainGrab = null;
+    let last = null, lastT = 0, grab = null, curtainGrab = null;
     cv.addEventListener('pointermove', e => {
-      const p = local(e), pt = S.pointer;
-      if (last) { pt.vx = (p.x - last.x); pt.vy = (p.y - last.y); }
+      const p = local(e), pt = S.pointer, now = e.timeStamp || performance.now();
+      // per-event deltas for the light touches, and a real speed in px/s for the felt, whatever the mouse's polling rate
+      const dtE = lastT ? Math.max(0.004, Math.min(0.1, (now - lastT) / 1000)) : 1 / 60; lastT = now;
+      if (last) { pt.vx = (p.x - last.x); pt.vy = (p.y - last.y); pt.sx = Math.max(-4000, Math.min(4000, pt.vx / dtE)); pt.sy = Math.max(-4000, Math.min(4000, pt.vy / dtE)); }
       last = p; pt.x = p.x; pt.y = p.y; pt.inside = true;
       if (CST.reduced()) return;
       if (curtainGrab) { curtainGrab.cl.grabbed = { p: curtainGrab.p, x: p.x, y: p.y }; curtainGrab.cl.wake(); }
@@ -191,14 +193,14 @@
           const q = S.itemPos(it), cx = q.x + Math.sin(q.rot) * (it.cy || 0), cy = q.y + Math.cos(q.rot) * (it.cy || 0);
           if (hyp(p.x - cx, p.y - cy) < it.r) { it.w += pt.vx * (it.kind === 'hang' ? 0.022 : -0.03) * (it.brush || 1); it.layer.dirty = true; }
         }
-        S.cloths.forEach(cl => { if (cl.contains(p.x, p.y)) cl.poke(p.x, p.y, pt.vx * 60, pt.vy * 60, 46); });
+        S.cloths.forEach(cl => { if (cl.contains(p.x, p.y)) cl.poke(p.x, p.y, pt.sx || 0, pt.sy || 0, 46, dtE); });
       }
       if (S.o.move) S.o.move(S, p, e);
       if (!S.running && !CST.reduced()) S.start();
     });
-    cv.addEventListener('pointerleave', () => { S.pointer.inside = false; last = null; if (S.o.leave) S.o.leave(S); });
+    cv.addEventListener('pointerleave', () => { S.pointer.inside = false; last = null; lastT = 0; if (S.o.leave) S.o.leave(S); });
     cv.addEventListener('pointerdown', e => {
-      const p = local(e); last = p; S.pointer.x = p.x; S.pointer.y = p.y;
+      const p = local(e); last = p; lastT = e.timeStamp || performance.now(); S.pointer.x = p.x; S.pointer.y = p.y;
       if (S.o.down && S.o.down(S, p, e)) return; // the client (puppets) gets first refusal
       if (CST.reduced()) return;
       for (const cl of S.cloths) if (cl.contains(p.x, p.y)) { const q = cl.nearest(p.x, p.y, 60); if (q) { curtainGrab = { cl, p: q }; cl.grabbed = { p: q, x: p.x, y: p.y }; cv.setPointerCapture(e.pointerId); if (CST.sfx) CST.sfx('flap'); return; } }

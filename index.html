@@ -66,36 +66,15 @@
   </filter>
 </svg>
 
-<!-- Rehearsal: the site trains for 100 epochs on a cardboard laptop hung in front of the closed curtains -->
+<!-- Before the show: the ticket is a punched card. It is punched column by column, stamped, then flown out -->
 <div class="rehearsal" id="rehearsal">
-  <div class="rehearsal__board">
-    <div class="rehearsal__screen">
-      <div class="rehearsal__top">
-        <span class="rehearsal__cmd">python rehearse.py --cast ciprian</span>
-        <button class="rehearsal__skip" type="button">Skip rehearsal <kbd>Enter</kbd></button>
-      </div>
-      <div class="rehearsal__grid">
-        <figure class="rehearsal__sample" aria-hidden="true">
-          <canvas class="px" width="32" height="32"></canvas>
-          <figcaption>Epoch <span data-ep>0</span>: denoising<br>the lead actor</figcaption>
-        </figure>
-        <pre class="rehearsal__log" aria-hidden="true"></pre>
-        <div class="rehearsal__side" aria-hidden="true">
-          <canvas class="rehearsal__loss"></canvas>
-          <dl class="rehearsal__metrics">
-            <dt>loss</dt><dd data-m="loss">2.412</dd>
-            <dt>val</dt><dd data-m="val">2.538</dd>
-            <dt>acc</dt><dd data-m="acc">0.091</dd>
-          </dl>
-        </div>
-      </div>
-      <div class="rehearsal__bottom">
-        <div class="rehearsal__bar" aria-hidden="true"><span></span></div>
-        <p class="rehearsal__count" role="status" aria-live="off"><span data-left>100</span> epochs left</p>
-      </div>
-    </div>
-    <div class="rehearsal__knobs" aria-hidden="true"><i style="--c:var(--red)"></i><i style="--c:var(--yellow)"></i><i style="--c:var(--green)"></i><i style="--c:var(--blue)"></i></div>
+  <div class="rehearsal__card">
+    <canvas class="rehearsal__canvas" aria-hidden="true"></canvas>
+    <canvas class="rehearsal__stamp" aria-hidden="true"></canvas>
   </div>
+  <canvas class="rehearsal__chads" aria-hidden="true"></canvas>
+  <p class="rehearsal__status sr-only" role="status">The show is about to start.</p>
+  <button class="rehearsal__skip" type="button">Skip the intro <kbd>Enter</kbd></button>
 </div>
 
 <header class="marquee" id="marquee">
@@ -153,15 +132,15 @@
         <button class="btn" type="button" data-action="transform">Play as me</button>
         <a class="btn btn--red" href="resume/Resume_Mitoceanu_Ciprian_Minodor.pdf" target="_blank" rel="noopener"><img src="assets/img/icons/resume.png" alt="" width="26" height="26">Resume (PDF)</a>
       </div>
-      <p class="bill__aside">Yes, Minodor is my real middle name. Yes, it sounds like a wizard. One of them agrees.</p>
+      <p class="bill__aside">Yes, Minodor is my real middle name. Yes, it sounds like a wizard. The rubber duck is still processing that.</p>
     </div>
 
     <div class="stage__cast" role="group" aria-label="The cast. Press a puppet to make it perform.">
-      <button type="button" class="cast" data-cast="wizard"><span class="sr-only">The wizard</span></button>
+      <button type="button" class="cast" data-cast="duck"><span class="sr-only">The rubber debugging duck</span></button>
       <button type="button" class="cast" data-cast="ciprian"><span class="sr-only">Ciprian, the puppeteer</span></button>
       <button type="button" class="cast" data-cast="bot"><span class="sr-only">The AI agent on Ciprian's strings</span></button>
-      <button type="button" class="cast" data-cast="chef"><span class="sr-only">The chef</span></button>
-      <button type="button" class="cast" data-cast="footballer"><span class="sr-only">The footballer</span></button>
+      <button type="button" class="cast" data-cast="pc"><span class="sr-only">The old computer</span></button>
+      <button type="button" class="cast" data-cast="bug"><span class="sr-only">The bug</span></button>
     </div>
     <button class="stage__trapdoor" type="button" data-gus aria-label="A trapdoor in the stage floor. Something small is scratching under it."></button>
     <div class="stage__bubble" role="status"><p></p><button class="btn btn--small btn--primary" type="button" hidden></button></div>
@@ -464,7 +443,7 @@
         <div class="backstage">
           <article class="prop" data-toy="swing"><img src="assets/img/icons/pot.png" alt="" width="58" height="58"><h3>The kitchen</h3><p>I cook to decompress. Debugging and cooking are the same loop: taste, adjust, repeat. The difference is that you can't git revert a risotto.</p><button class="btn btn--small" type="button" data-cook>Stir the pot</button></article>
           <article class="prop" data-toy="swing"><img src="assets/img/icons/ball.png" alt="" width="58" height="58"><h3>The pitch</h3><p>I like sports, both watching and playing. My penalty kicks turned out to be statistically predictable, so I built a goalkeeper that exploits that.</p><button class="btn btn--small" type="button" data-game="penalty">Take a penalty</button></article>
-          <article class="prop" data-toy="swing"><img src="assets/img/icons/film.png" alt="" width="58" height="58"><h3>Movie nights</h3><p>I've rewatched Harry Potter, The Hobbit and The Lord of the Rings more often than I've reread my lecture notes. That explains the wizard on stage.</p></article>
+          <article class="prop" data-toy="swing"><img src="assets/img/icons/film.png" alt="" width="58" height="58"><h3>Movie nights</h3><p>I've rewatched Harry Potter, The Hobbit and The Lord of the Rings more often than I've reread my lecture notes.</p></article>
           <article class="prop" data-toy="swing"><img src="assets/img/icons/gus.png" alt="" width="58" height="58"><h3>The burrow</h3><p>Gus is a hamster of few words and many sunflower seeds. He's around here somewhere. Try typing his name.</p></article>
         </div>
       </div>
@@ -512,7 +491,7 @@
           <div><dt>Lighting</dt><dd>A WebGL lamp (your pointer)</dd></div>
           <div><dt>Set design</dt><dd>Construction paper, cardboard and glue</dd></div>
           <div><dt>Curtains</dt><dd>Felt, a few hundred springs</dd></div>
-          <div><dt>Rehearsal</dt><dd>100 epochs</dd></div>
+          <div><dt>Box office</dt><dd>Punched cards, IBM 029 code</dd></div>
           <div><dt>Understudy</dt><dd>Gus</dd></div>
         </dl>
       </div>

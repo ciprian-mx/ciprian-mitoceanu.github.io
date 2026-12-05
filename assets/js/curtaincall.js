@@ -27,9 +27,8 @@
     });
     S.paint('curtain', x => Sc.pencil(x, cw - 6, W - cw + 6, 10, narrow ? 8 : 10));
     const len = frontY - 10, cols = narrow ? 9 : 12, gather = narrow ? 0.1 : 0.12;
-    const L = S.cloth({ side: -1, edge: cw + 2, mid: W / 2 + 8, top: 12, length: len, cols, rows: 16, gather, open: 1, color: [196, 44, 54], trim: '#f6c445', trimW: 2.4, rings: 2.2 });
-    const R = S.cloth({ side: 1, edge: W - cw - 2, mid: W / 2 - 8, top: 12, length: len, cols, rows: 16, gather, open: 1, color: [196, 44, 54], trim: '#f6c445', trimW: 2.4, rings: 2.2 });
-    L.floor = R.floor = frontY + 2;
+    const L = S.cloth({ side: -1, edge: cw + 2, mid: W / 2 + 8, top: 12, length: len, cols, rows: 16, gather, open: 1, color: [196, 44, 54], trim: '#f6c445', trimW: 2.4, rings: 2.2, floor: frontY + 2 });
+    const R = S.cloth({ side: 1, edge: W - cw - 2, mid: W / 2 - 8, top: 12, length: len, cols, rows: 16, gather, open: 1, color: [196, 44, 54], trim: '#f6c445', trimW: 2.4, rings: 2.2, floor: frontY + 2 });
     for (let i = 0; i < 90; i++) { L.step(1 / 60); R.step(1 / 60); }
     S.paint('front', x => {
       const hole = Pp.cut([[cw, 0], [W - cw, 0], [W - cw, frontY], [cw, frontY]], { amp: 1.2, step: 8, seed: 9 });
@@ -42,7 +41,7 @@
     const SL = (floorY + 50) / u - 94;
     world = new M.World({ g: 640 });
     const xs = narrow ? [0.18, 0.43, 0.67, 0.86] : [0.25, 0.42, 0.58, 0.74];
-    cast = ['wizard', 'ciprian', 'chef', 'footballer'].map((k, i) => world.add(new M.Puppet(k, { x: W * xs[i], floor: floorY, u, stringLen: SL, seed: i * 3 + 1 })));
+    cast = ['duck', 'ciprian', 'pc', 'bug'].map((k, i) => world.add(new M.Puppet(k, { x: W * xs[i], floor: floorY, u, stringLen: SL, seed: i * 3 + 1 })));
     cast[1].holdsBar = true;
     cast.push(world.add(new M.Puppet('bot', { x: 0, floor: floorY, u: u * 0.48, dangle: 6, autoLen: true, parent: { puppet: cast[1], point: 'haR', dx: 0, dy: 1 } })));
     world.settle(300);

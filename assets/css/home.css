@@ -3,46 +3,21 @@
 
 html.booting body{overflow:hidden}
 
-/* ======================= Rehearsal: a cardboard laptop on two strings ======================= */
-.rehearsal{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;pointer-events:none;padding:16px}
+/* ======================= Before the show: a punched-card ticket on two strings ======================= */
+.rehearsal{position:fixed;inset:0;z-index:90;display:none;flex-direction:column;align-items:center;justify-content:center;gap:clamp(40px, 9vh, 90px);pointer-events:none;padding:16px}
 html.booting .rehearsal{display:flex}
-.rehearsal__board{position:relative;width:min(760px, 100%);pointer-events:auto;padding:16px 18px 18px;color:var(--paper);
-  background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(0,0,0,.08)), var(--kraft) url(../img/craft/kraft.webp) 0 0/512px;border-radius:14px 18px 12px 20px / 18px 12px 20px 14px;
-  box-shadow:inset 0 0 0 6px rgba(120,82,44,.35), 8px 18px 30px rgba(20,10,4,.55);animation:boardin .9s cubic-bezier(.3,1.25,.5,1) both;transition:transform .55s cubic-bezier(.6,-.35,.7,.4)}
-@keyframes boardin{from{transform:translateY(-120vh) rotate(-4deg)}}
-.rehearsal__board::before,.rehearsal__board::after{content:"";position:absolute;bottom:calc(100% - 6px);width:2px;height:100vh;background:repeating-linear-gradient(0deg, rgba(246,239,224,.95) 0 3px, rgba(210,196,170,.95) 3px 5px)}
-.rehearsal__board::before{left:16%}.rehearsal__board::after{right:16%}
-.rehearsal.is-flying .rehearsal__board{animation:none;transform:translateY(-140vh) rotate(3deg)}
-.rehearsal__screen{position:relative;padding:14px 16px 16px;border-radius:10px 14px 9px 13px / 13px 9px 14px 10px;background:#1f2650 var(--grain);background-blend-mode:overlay;box-shadow:inset 0 3px 10px rgba(0,0,0,.45)}
-.rehearsal__top{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-bottom:.6rem;border-bottom:2px dashed rgba(251,246,234,.28);margin-bottom:.8rem}
-.rehearsal__cmd{font-weight:700;color:var(--yellow);font-size:1.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rehearsal__skip{flex:none;display:inline-flex;align-items:center;gap:.4rem;min-height:40px;padding:.2rem .75rem;border:0;border-radius:var(--cut-r);background:var(--paper) var(--grain);background-blend-mode:overlay;color:var(--ink);font-weight:700;box-shadow:2px 3px 0 rgba(0,0,0,.35)}
+.rehearsal__card{position:relative;width:min(880px, 94vw);aspect-ratio:2.27;pointer-events:auto;transform:translateY(-130vh);will-change:transform;cursor:url(../img/cursors/hand.png) 15 4, pointer}
+.rehearsal__card::before,.rehearsal__card::after{content:"";position:absolute;bottom:calc(100% - 12px);width:2px;height:120vh;background:repeating-linear-gradient(0deg, rgba(246,239,224,.95) 0 3px, rgba(210,196,170,.95) 3px 5px);z-index:-1}
+.rehearsal__card::before{left:17%}.rehearsal__card::after{right:17%}
+.rehearsal__canvas{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(6px 14px 12px rgba(20,10,4,.55))}
+.rehearsal__stamp{position:absolute;left:66%;top:44%;width:29%;aspect-ratio:2.3;opacity:0;mix-blend-mode:multiply;transform:rotate(-9deg) scale(1.7);transform-origin:50% 50%}
+.rehearsal__stamp.is-on{opacity:1;transform:rotate(-9deg) scale(1);transition:transform .14s cubic-bezier(.5,0,.75,0), opacity .08s}
+.rehearsal__chads{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.rehearsal__skip{position:relative;z-index:3;pointer-events:auto;display:inline-flex;align-items:center;gap:.45rem;min-height:44px;padding:.3rem .95rem;border:0;border-radius:var(--cut-r);background:var(--paper) var(--grain);background-blend-mode:overlay;color:var(--ink);font-weight:700;box-shadow:2px 3px 0 rgba(0,0,0,.35);transition:opacity .3s}
 .rehearsal__skip:hover,.rehearsal__skip:focus-visible{background-color:var(--yellow)}
-.rehearsal__grid{display:grid;grid-template-columns:150px minmax(0,1fr) 150px;gap:1rem;align-items:start}
-.rehearsal__sample{position:relative;margin:0;text-align:center}
-.rehearsal__sample canvas{width:140px;height:140px;margin:0 auto;border-radius:4px;background:#efe4cc;image-rendering:pixelated}
-.rehearsal__sample .paperpx{position:absolute;border-radius:4px}
-.rehearsal__sample figcaption{font-size:.92rem;font-weight:700;color:#e6dcc5;margin-top:.45rem;line-height:1.25}
-.rehearsal__log{margin:0;height:9.4em;overflow:hidden;white-space:pre-wrap;display:flex;flex-direction:column;justify-content:flex-end;font:500 .98rem/1.32 var(--f-hand);color:#c9c3e6}
-.rehearsal__log .hi{color:var(--yellow);font-weight:700}
-.rehearsal__side canvas{width:100%;height:76px;border-radius:4px;background:#fbf6ea}
-.rehearsal__metrics{display:grid;grid-template-columns:auto 1fr;gap:0 .6rem;margin:.5rem 0 0;font-size:.98rem}
-.rehearsal__metrics dt{color:#c9c3e6}.rehearsal__metrics dd{margin:0;text-align:right;font-weight:700}
-.rehearsal__bottom{display:flex;align-items:center;gap:1rem;margin-top:.9rem}
-.rehearsal__bar{position:relative;flex:1;height:22px;border-radius:6px;background:rgba(0,0,0,.25);padding:3px;overflow:hidden}
-.rehearsal__bar span{display:block;height:100%;width:0;border-radius:4px;background:repeating-linear-gradient(90deg, var(--red) 0 14px, var(--yellow) 14px 28px, var(--green) 28px 42px, var(--blue) 42px 56px);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
-.rehearsal__count{margin:0;font:800 1.9rem/1 var(--f-cut);color:var(--yellow);white-space:nowrap}
-.rehearsal__count span{display:inline-block;min-width:2ch;text-align:right}
-.rehearsal__knobs{display:flex;justify-content:center;gap:14px;margin-top:12px}
-.rehearsal__knobs i{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%, rgba(255,255,255,.55) 0 3px, transparent 4px), var(--c,var(--red));box-shadow:1px 3px 3px rgba(0,0,0,.4)}
-@media (max-width:640px){
-  .rehearsal__grid{grid-template-columns:104px minmax(0,1fr)}
-  .rehearsal__side{display:none}
-  .rehearsal__sample canvas{width:100px;height:100px}
-  .rehearsal__log{height:7.4em;font-size:.88rem}
-  .rehearsal__cmd{font-size:.95rem}
-  .rehearsal__count{font-size:1.45rem}
-}
+.rehearsal.is-flying .rehearsal__skip{opacity:0;visibility:hidden}
+.rehearsal.is-lingering{display:flex}
+.rehearsal.is-lingering .rehearsal__card{pointer-events:none}
 
 /* ======================= The stage ======================= */
 .stage{position:relative;height:100vh;height:100svh;min-height:600px;overflow:hidden;background:#26336e}
