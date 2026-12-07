@@ -25,12 +25,23 @@ python -m http.server 8000
 
 ## Deploy
 
-It's a static site, so any static host works.
+It's a static site with no build step, set up for GitHub Pages at **https://ciprian-mx.github.io/personal-website/**.
 
-- **GitHub Pages:** Settings, then Pages, then deploy from the `main` branch, root folder. `404.html` is picked up automatically.
-- **Hostinger:** connect the repo (Git deployment) or upload the files to `public_html`. Set `404.html` as the custom error page if you want the cut-scene joke.
+**One-time setup:** on GitHub, open the repository's **Settings**, then **Pages**, and under **Build and deployment** set **Source** to **GitHub Actions**. After that, every push to `main` runs `.github/workflows/pages.yml`, which:
 
-After deploying, change the `og:image` meta tags in `index.html` and `websites.html` to absolute URLs (for example `https://your-domain/og.jpg`). Social networks ignore relative image paths.
+1. checks that every file the pages link to exists, spelled with the same upper and lower case (`tools/check_links.py`), and stops the deploy if one doesn't. Windows ignores case in file names, GitHub Pages doesn't, so a link can work on your laptop and break online;
+2. publishes just the site: the files tracked by git, without `tools/`, the README or the workflow.
+
+Each deploy shows up on the **Actions** tab, which also has a **Run workflow** button to redeploy by hand. To run the link check yourself before pushing: `python tools/check_links.py`.
+
+A few places know the site's address:
+
+- `index.html` and `websites.html` give their full address in the `canonical`, `og:url` and `og:image` tags, because social networks ignore relative image paths.
+- `404.html` works out where the site starts from the repository name (`personal-website`), so it keeps its styling however deep the missing address is.
+
+If you rename the repository or move to a custom domain, update those, and add a `CNAME` file containing the domain. `.nojekyll` stops GitHub running Jekyll over the files if you ever switch the Pages source to "Deploy from a branch".
+
+It works on any other static host too. On **Hostinger**, connect the repo (Git deployment) or upload the files to `public_html`, and set `404.html` as the custom error page.
 
 ## Pages
 
